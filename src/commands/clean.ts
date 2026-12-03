@@ -61,12 +61,22 @@ function isCleanTarget(value: string): value is CleanTarget {
 }
 
 /**
- * Removes all git branches besides the main branch locally.
+ * Runs `git fetch --prune` to remove stale remote-tracking references, then
+ * removes all git branches besides the main branch locally.
  *
  * This currently throws an error on Windows because of the profile usage,
  * but it still works. It doesn't work without using the profile for some reason.
  */
 async function cleanBranches() {
+  DR.logger.success(`Fetching and pruning remote-tracking references...`);
+  // git fetch writes progress to stderr even when it succeeds, so the output
+  // is logged without checking whether the command completed.
+  const { output: fetchOutput } = await CLIService.execCmd(
+    `git fetch --prune`,
+    false
+  );
+  DR.logger.info(fetchOutput);
+
   DR.logger.success(
     `Removing all git branches besides the main branch locally...`
   );
