@@ -5,7 +5,7 @@ import ClaudeCodeService, {
   type ClaudeStorageItem
 } from '../services/applications/ClaudeCode.service.js';
 import CLIService from '../services/CLI.service.js';
-import CurrentEnv, { OperatingSystemType } from '../utils/CurrentEnv.js';
+import GitService from '../services/applications/Git.service.js';
 
 /**
  * Different things that can be cleaned.
@@ -62,10 +62,8 @@ function isCleanTarget(value: string): value is CleanTarget {
 
 /**
  * Runs `git fetch --prune` to remove stale remote-tracking references, then
- * removes all git branches besides the main branch locally.
- *
- * This currently throws an error on Windows because of the profile usage,
- * but it still works. It doesn't work without using the profile for some reason.
+ * deletes every local branch besides `main` and the branches checked out in
+ * a worktree.
  */
 async function cleanBranches() {
   DR.logger.success(`Fetching and pruning remote-tracking references...`);
@@ -77,25 +75,33 @@ async function cleanBranches() {
   );
   DR.logger.info(fetchOutput);
 
-  DR.logger.success(
-    `Removing all git branches besides the main branch locally...`
+  const worktreeBranchNames = new Set(
+    (await GitService.getWorktreesInfo()).map(({ branch }) => branch)
   );
-  if (CurrentEnv.os === OperatingSystemType.Windows) {
-    // Execute the powershell version of the command
-    const returnValue = await CLIService.execCmd(
-      `git branch -D  @(git branch | Select-String -NotMatch "main" | Foreach {$_.Line.Trim()})`,
-      false,
-      undefined,
-      true
+  const { output: branchOutput } = await CLIService.execCmd(
+    `git branch --format="%(refname:short)"`
+  );
+  const branchNames = branchOutput
+    .split('\n')
+    .map((branchName) => branchName.trim())
+    .filter(
+      (branchName) =>
+        branchName &&
+        branchName !== 'main' &&
+        !worktreeBranchNames.has(branchName)
     );
-    DR.logger.info(returnValue.output);
+  if (branchNames.length === 0) {
+    DR.logger.info('No branches to remove.');
     return;
   }
-  // Execute the bash version of the command
-  const returnValue = await CLIService.execCmd(
-    `git branch | grep -v "main" | xargs git branch -D`
+
+  DR.logger.success(
+    `Removing all git branches besides the main branch and branches checked out in a worktree...`
   );
-  DR.logger.info(returnValue.output);
+  const { output } = await CLIService.execCmd(
+    `git branch -D ${branchNames.join(' ')}`
+  );
+  DR.logger.info(output);
 }
 
 /**
