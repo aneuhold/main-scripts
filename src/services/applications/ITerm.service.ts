@@ -3,31 +3,47 @@ import OsaScriptBuilder, {
   OsaScriptTellBlock
 } from '../../utils/OsaScriptBuilder.js';
 import CLIService from '../CLI.service.js';
+import {
+  MainScriptsConfigPane,
+  MainScriptsConfigPaneSplitDirection
+} from '../Config.service.js';
 
 export default class ITermService {
   /**
-   * Opens a new iTerm tab in the current window, splits it vertically, and
-   * runs the given command in the right-hand pane. The left-hand pane is
-   * left alone so the user can keep using it.
+   * Opens a new iTerm tab in the current window and lays it out as the given
+   * panes. The first pane is the new tab, and each later pane splits the
+   * pane before it. Every pane is `cd`'d into `cwd`, then runs its command if
+   * it has one.
    *
-   * @param command The command to run in the right pane of the new tab.
-   * @param cwd The current working directory for the command.
+   * @param panes The panes to open, in order.
+   * @param cwd The working directory for every pane.
    */
-  static async openNewTabSplitVerticallyAndRunCommand(
-    command: string,
-    cwd = ''
+  static async openNewTabWithPanes(
+    panes: MainScriptsConfigPane[],
+    cwd: string
   ) {
+    // Each pane's session is stored in S1, S2, ... because `split` returns
+    // the new session.
+    const paneSections = panes.flatMap((pane, index) => {
+      const session = `S${index + 1}`;
+      const splitDirection =
+        pane.split === MainScriptsConfigPaneSplitDirection.Below
+          ? 'horizontally'
+          : 'vertically';
+      const shellCommand = pane.command
+        ? `cd ${cwd} && ${pane.command}`
+        : `cd ${cwd}`;
+      return [
+        index === 0
+          ? `set ${session} to T's current session`
+          : `tell S${index} to set ${session} to (split ${splitDirection} with default profile)`,
+        `write ${session} text "${ITermService.#escapeAppleScriptString(shellCommand)}"`
+      ];
+    });
+
     const newTabTellBlock: OsaScriptTellBlock = {
       tellCommand: 'W',
-      sections: [
-        'set T to (create tab with default profile)',
-        {
-          tellCommand: `T's current session`,
-          sections: ['split vertically with default profile']
-        },
-        `write T's session 1 text "cd ${cwd}"`,
-        `write T's session 2 text "cd ${cwd} && ${command}"`
-      ]
+      sections: ['set T to (create tab with default profile)', ...paneSections]
     };
 
     const iTermApplicationTellBlock: OsaScriptTellBlock = {
@@ -45,5 +61,15 @@ export default class ITermService {
     const osaScript = osaScriptBuilder.getFullCommand();
     DR.logger.verbose.info(`OsaScript: ${osaScript}`);
     await CLIService.execCmd(osaScript);
+  }
+
+  /**
+   * Escapes backslashes and double quotes so the value can be placed inside
+   * an AppleScript string literal.
+   *
+   * @param value The raw string to escape.
+   */
+  static #escapeAppleScriptString(value: string): string {
+    return value.replace(/[\\"]/g, '\\$&');
   }
 }

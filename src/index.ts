@@ -3,13 +3,13 @@
 import { DR } from '@aneuhold/core-ts-lib';
 import { program } from 'commander';
 import clean from './commands/clean.js';
-import connect from './commands/connect.js';
-import homelab from './commands/homelab.js';
 import config from './commands/config.js';
+import connect from './commands/connect.js';
 import dev from './commands/dev.js';
 import downloadAndMergeVideos from './commands/downloadAndMergeVideos.js';
 import downloadVideos from './commands/downloadVideos.js';
 import fpull from './commands/fpull.js';
+import homelab from './commands/homelab.js';
 import img, { ImgOptions } from './commands/img.js';
 import mergeAllVideos from './commands/mergeAllVideos.js';
 import mergeVideos from './commands/mergeVideos.js';
@@ -74,8 +74,16 @@ program
   .description(
     'Sets up the dev environment based on the name of the current directory'
   )
-  .action(async () => {
-    await setup();
+  .option(
+    '--pane-splits <splits>',
+    'Comma-separated split per pane (right or below). The first entry is empty, e.g. ",right,below"'
+  )
+  .option(
+    '--pane-commands <commands...>',
+    'Command per pane, in order. Use "" for a pane that only cds into the directory'
+  )
+  .action(async (options: { paneSplits?: string; paneCommands?: string[] }) => {
+    await setup(options.paneSplits, options.paneCommands);
   });
 
 program
@@ -276,9 +284,25 @@ worktreeCmd
     '-s, --setup',
     'Run project setup after creating the worktree, even if autoSetup is not enabled in config'
   )
+  .option(
+    '--pane-splits <splits>',
+    'Comma-separated split per pane (right or below), passed to setup. The first entry is empty, e.g. ",right,below"'
+  )
+  .option(
+    '--pane-commands <commands...>',
+    'Command per pane, passed to setup. Use "" for a pane that only cds into the directory'
+  )
   .action(
-    async (branchName: string | undefined, options: { setup?: boolean }) => {
-      await addWorktree(branchName, { forceSetup: options.setup ?? false });
+    async (
+      branchName: string | undefined,
+      options: { setup?: boolean; paneSplits?: string; paneCommands?: string[] }
+    ) => {
+      await addWorktree(
+        branchName,
+        options.setup ?? false,
+        options.paneSplits,
+        options.paneCommands
+      );
     }
   );
 worktreeCmd
