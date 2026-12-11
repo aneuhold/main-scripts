@@ -79,16 +79,38 @@ export type MainScriptsConfigProject = {
      */
     installCommand?: string;
     /**
-     * Commands to run when setting up the development environment. Opens a
-     * single new iTerm2 tab, splits it vertically, and runs each command
-     * sequentially (chained with `&&`) in the right-hand pane, leaving the
-     * left pane empty for ad-hoc use.
+     * Terminal panes to open after the install command. The first pane opens
+     * a new tab, and each later pane splits the pane before it. Every pane is
+     * `cd`'d into the working directory, then runs its command if it has one.
      *
-     * Only supported on macOS with iTerm2.
+     * Only supported in iTerm2.
      */
-    newTabVerticalSplitCommands?: string[];
+    panes?: MainScriptsConfigPane[];
   };
 };
+
+/**
+ * A terminal pane opened by the `tb setup` command.
+ *
+ * If updating, make sure to also update the main readme documentation.
+ */
+export type MainScriptsConfigPane = {
+  /**
+   * Where this pane opens relative to the pane before it. Omitted for the
+   * first pane, which opens a new tab.
+   */
+  split?: MainScriptsConfigPaneSplitDirection;
+  /** Command to run in the pane after `cd`'ing into the working directory. */
+  command?: string;
+};
+
+/**
+ * The direction a pane splits from the pane before it.
+ */
+export enum MainScriptsConfigPaneSplitDirection {
+  Right = 'right',
+  Below = 'below'
+}
 
 /**
  * Home lab configuration stored in the user's config file. Keeps secrets
@@ -315,7 +337,7 @@ export class ConfigService {
       },
       setupConfig: {
         installCommand: '',
-        newTabVerticalSplitCommands: []
+        panes: []
       }
     };
   }

@@ -13,29 +13,29 @@ import CLIService from '../services/CLI.service.js';
 import { ConfigService } from '../services/Config.service.js';
 import { ProjectConfigService } from '../services/ProjectConfig.service.js';
 import open from './open.js';
-
-/**
- * Options for creating a new worktree.
- */
-export type AddWorktreeOptions = {
-  /**
-   * When true, run project setup after the worktree is created regardless
-   * of the `autoSetup` value in the project's `worktreeConfig`.
-   */
-  forceSetup?: boolean;
-};
+import setup, { parsePaneSplitsAndCommands } from './setup.js';
 
 /**
  * Creates a new worktree with optional branch name.
  * If no branch name provided, uses smart defaults.
  *
  * @param branchName Optional branch name. If not provided, creates worktree on main or temp branch
- * @param options Extra behavior flags for the add flow.
+ * @param forceSetup Whether to run project setup regardless of `worktreeConfig.autoSetup`
+ * @param paneSplits Comma-separated split per pane, passed to project setup. Giving it also runs setup.
+ * @param paneCommands One command per pane, passed to project setup. Giving it also runs setup.
  */
 export async function addWorktree(
   branchName?: string,
-  options: AddWorktreeOptions = {}
+  forceSetup = false,
+  paneSplits?: string,
+  paneCommands?: string[]
 ): Promise<void> {
+  // Validate pane options before creating anything
+  const hasPaneOptions = paneSplits !== undefined || paneCommands !== undefined;
+  if (hasPaneOptions && !parsePaneSplitsAndCommands(paneSplits, paneCommands)) {
+    return;
+  }
+
   try {
     const project = await ProjectConfigService.getCurrentProject();
     const config = await ConfigService.loadConfig();
@@ -108,20 +108,17 @@ export async function addWorktree(
     }
 
     // Run setup if autoSetup is true, or if the caller forced it via --setup
+    // or a pane option
     const shouldRunSetup =
-      options.forceSetup || !!project?.worktreeConfig?.autoSetup;
-    if (shouldRunSetup && project?.setup) {
+      forceSetup || hasPaneOptions || !!project?.worktreeConfig?.autoSetup;
+    if (shouldRunSetup) {
       DR.logger.info('Running project setup...');
       try {
-        await project.setup();
+        await setup(paneSplits, paneCommands);
       } catch (error) {
         DR.logger.error(`Setup failed: ${ErrorUtils.getErrorString(error)}`);
         DR.logger.warn('Worktree created but setup encountered errors');
       }
-    } else if (options.forceSetup && !project?.setup) {
-      DR.logger.warn(
-        'Requested setup via --setup, but no setup is configured for this project.'
-      );
     }
 
     // Open the project in the appropriate editor
