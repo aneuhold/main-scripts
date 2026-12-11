@@ -13,7 +13,7 @@ import CLIService from '../services/CLI.service.js';
 import { ConfigService } from '../services/Config.service.js';
 import { ProjectConfigService } from '../services/ProjectConfig.service.js';
 import open from './open.js';
-import setup from './setup.js';
+import setup, { parsePaneSplitsAndCommands } from './setup.js';
 
 /**
  * Creates a new worktree with optional branch name.
@@ -30,6 +30,12 @@ export async function addWorktree(
   paneSplits?: string,
   paneCommands?: string[]
 ): Promise<void> {
+  // Validate pane options before creating anything
+  const hasPaneOptions = paneSplits !== undefined || paneCommands !== undefined;
+  if (hasPaneOptions && !parsePaneSplitsAndCommands(paneSplits, paneCommands)) {
+    return;
+  }
+
   try {
     const project = await ProjectConfigService.getCurrentProject();
     const config = await ConfigService.loadConfig();
@@ -104,10 +110,7 @@ export async function addWorktree(
     // Run setup if autoSetup is true, or if the caller forced it via --setup
     // or a pane option
     const shouldRunSetup =
-      forceSetup ||
-      paneSplits !== undefined ||
-      paneCommands !== undefined ||
-      !!project?.worktreeConfig?.autoSetup;
+      forceSetup || hasPaneOptions || !!project?.worktreeConfig?.autoSetup;
     if (shouldRunSetup) {
       DR.logger.info('Running project setup...');
       try {

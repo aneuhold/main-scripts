@@ -30,7 +30,7 @@ export default async function setup(
   const panes =
     paneSplits === undefined && paneCommands === undefined
       ? (project?.setupConfig?.panes ?? [])
-      : parsePanes(paneSplits, paneCommands);
+      : parsePaneSplitsAndCommands(paneSplits, paneCommands);
   if (!panes) {
     return;
   }
@@ -75,7 +75,7 @@ export default async function setup(
  * @param paneSplits Comma-separated split per pane, starting with an empty entry for the first pane.
  * @param paneCommands One command per pane.
  */
-function parsePanes(
+export function parsePaneSplitsAndCommands(
   paneSplits?: string,
   paneCommands?: string[]
 ): MainScriptsConfigPane[] | undefined {
