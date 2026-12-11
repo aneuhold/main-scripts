@@ -31,12 +31,22 @@ You can extend the built-in project configurations with your own custom projects
 
 ### Configuration Format
 
-Configuration files should contain a `projects` object where each key is the folder name of your project:
+Every property is optional except where noted under [Configuration Properties](#configuration-properties). A config using all of them:
 
 ```json
 {
   "vsCodeAlternativeCommand": "cursor",
   "worktreeBaseDir": "../",
+  "img": {
+    "pickerDir": "~/Screenshots",
+    "r2": {
+      "accountId": "<account-id>",
+      "bucketName": "<bucket-name>",
+      "accessKeyId": "<access-key-id>",
+      "secretAccessKey": "<secret-access-key>",
+      "publicUrlBase": "https://pub-xxxx.r2.dev"
+    }
+  },
   "projects": {
     "my-custom-project": {
       "folderName": "my-custom-project",
@@ -45,6 +55,19 @@ Configuration files should contain a `projects` object where each key is the fol
       "vsCodeAlternativeCommand": "code",
       "nodemonArgs": {
         ".": ["--ignore", "dist/", "--ext", "ts", "--exec", "npm run build"]
+      },
+      "worktreeConfig": {
+        "extraFilesToCopy": [".env", "environments/*"],
+        "postCreateCommands": ["pnpm i"],
+        "autoSetup": true
+      },
+      "setupConfig": {
+        "installCommand": "pnpm i",
+        "panes": [
+          {},
+          { "split": "right", "command": "pnpm build && pnpm dev" },
+          { "split": "below", "command": "pnpm test:watch" }
+        ]
       }
     }
   }
@@ -62,7 +85,7 @@ Configuration files should contain a `projects` object where each key is the fol
     - `ws`, `surf`, `windsurf` → Uses Windsurf settings (`~/Library/Application Support/Windsurf` on macOS)
   - This ensures that when creating git worktrees, the correct editor's workspace storage is copied.
 - `worktreeBaseDir` (optional): Base directory for creating git worktrees. Defaults to `../`.
-- `projects` (optional): Object containing project-specific configurations.
+- `projects` (optional): Object containing project-specific configurations, keyed by project folder name.
 - `img` (optional): Configuration for the `tb img` command. If omitted, `tb img` will print a setup error. See [`docs/img-upload-initial-setup.md`](docs/img-upload-initial-setup.md) for the one-time Cloudflare R2 setup steps.
   - `pickerDir` (required): Folder that `tb img` scans for files to upload. Supports `~` expansion (e.g. `~/Screenshots`).
   - `r2.accountId` (required): Cloudflare account ID for the R2 bucket.
@@ -86,7 +109,9 @@ Each project configuration supports the following properties:
   - `autoSetup` (optional): Boolean to automatically run project setup after creating a worktree
 - `setupConfig` (optional): Configuration for the `tb setup` command.
   - `installCommand` (optional): Command to run first in the current terminal (e.g. `yarn`, `pnpm i`).
-  - `newTabVerticalSplitCommands` (optional): Array of commands to run after the install command. Opens a single new iTerm2 tab, splits it vertically, and runs each command sequentially (chained with `&&`) in the right-hand pane. macOS + iTerm2 only.
+  - `panes` (optional): Array of terminal panes to open after the install command. The first pane opens a new tab, and each later pane splits the pane before it. Every pane is `cd`'d into the working directory, then runs its command if it has one. iTerm2 only.
+    - `split`: `right` or `below`. Where the pane opens relative to the pane before it. Omit it on the first pane.
+    - `command` (optional): Command to run in the pane.
 
 ## ✅ Commands
 
@@ -104,6 +129,7 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb worktree` or `tb wt` Manage git worktrees with project-aware configuration.
   - `tb worktree add [branchName]` - Create a new worktree
     - `-s, --setup` - Run `tb setup` after creating the worktree, even when `worktreeConfig.autoSetup` is not set
+    - `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving either one runs setup after creating the worktree.
   - `tb worktree list` or `tb wt ls` - List all worktrees
   - `tb worktree remove` or `tb wt rm` - Remove a worktree (interactive)
 - `tb config [action]` Shows the current configuration, initializes a new config file, or edits the existing config.
@@ -126,6 +152,9 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb update` Will force update this package.
 - `tb fpull` Will run `git fetch -a` then `git pull` in the current working directory.
 - `tb setup` Will setup the development environment according to the current working directory name. If settings have not been determined yet for the directory name, shell, or terminal, then it will inform you and won't do anything else.
+  - `--pane-splits <splits>` - Comma-separated split per pane (`right` or `below`). The first entry is empty because the first pane opens a new tab. Must be given with `--pane-commands`.
+  - `--pane-commands <commands...>` - Command per pane, in order. Use `""` for a pane that only `cd`s into the directory.
+  - Together these replace `setupConfig.panes` for that run. For example, `tb setup --pane-splits ",right,below" --pane-commands "" "pnpm build && pnpm dev" "pnpm test:watch"` matches the `panes` example above.
 - `tb startup` Will run the startup script for the current system with no arguments
 - `tb pkg [packageAction]` Performs actions related to package publishing. Supported actions are: `validateJsr`, `publishJsr`, `validateNpm`, `publishNpm`, `testStringReplacement`. This is typically used inside a package.json file as one of the scripts.
 
