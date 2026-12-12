@@ -3,33 +3,16 @@ import Database from 'better-sqlite3';
 import { createHash } from 'crypto';
 import fs from 'fs-extra';
 import path from 'path';
-import CurrentEnv, { OperatingSystemType } from '../../utils/CurrentEnv.js';
+import CurrentEnv from '../../utils/CurrentEnv.js';
 import OsaScriptBuilder from '../../utils/OsaScriptBuilder.js';
 import CLIService from '../CLI.service.js';
 import { ConfigService } from '../Config.service.js';
 import { ProjectConfigService } from '../ProjectConfig.service.js';
-
-/**
- * Represents information about a VS Code workspace storage directory.
- */
-export type WorkspaceStorageInfo = {
-  /** The hash-based directory name for this workspace */
-  storageHash: string;
-  /** The absolute path to the workspace storage directory */
-  storagePath: string;
-  /** The workspace folder path */
-  workspacePath: string;
-};
-
-/**
- * Supported editor types for workspace storage
- */
-enum EditorType {
-  VSCode = 'VSCode',
-  VSCodeInsiders = 'VSCodeInsiders',
-  Cursor = 'Cursor',
-  Windsurf = 'Windsurf'
-}
+import { OperatingSystemType } from '../../utils/CurrentEnv.types.js';
+import {
+  VSCodeEditorType,
+  WorkspaceStorageInfo
+} from './VSCode.service.types.js';
 
 /**
  * Service for interacting with VS Code (and VS Code-based editors) workspace storage.
@@ -59,27 +42,27 @@ export default class VSCodeService {
   /**
    * Command patterns mapped to their editor types
    */
-  static readonly #COMMAND_TO_EDITOR_MAP: Record<string, EditorType> = {
+  static readonly #COMMAND_TO_EDITOR_MAP: Record<string, VSCodeEditorType> = {
     // VS Code commands
-    code: EditorType.VSCode,
-    'code-insiders': EditorType.VSCodeInsiders,
+    code: VSCodeEditorType.VSCode,
+    'code-insiders': VSCodeEditorType.VSCodeInsiders,
     // Cursor commands
-    cursor: EditorType.Cursor,
+    cursor: VSCodeEditorType.Cursor,
     // Windsurf commands
-    ws: EditorType.Windsurf,
-    surf: EditorType.Windsurf,
-    windsurf: EditorType.Windsurf
+    ws: VSCodeEditorType.Windsurf,
+    surf: VSCodeEditorType.Windsurf,
+    windsurf: VSCodeEditorType.Windsurf
   };
 
   /**
    * Directory names for each editor type.
    * Also used as macOS process names for System Events AppleScript.
    */
-  static readonly #EDITOR_DIR_NAMES: Record<EditorType, string> = {
-    [EditorType.VSCode]: 'Code',
-    [EditorType.VSCodeInsiders]: 'Code - Insiders',
-    [EditorType.Cursor]: 'Cursor',
-    [EditorType.Windsurf]: 'Windsurf'
+  static readonly #EDITOR_DIR_NAMES: Record<VSCodeEditorType, string> = {
+    [VSCodeEditorType.VSCode]: 'Code',
+    [VSCodeEditorType.VSCodeInsiders]: 'Code - Insiders',
+    [VSCodeEditorType.Cursor]: 'Cursor',
+    [VSCodeEditorType.Windsurf]: 'Windsurf'
   };
 
   /**
@@ -104,33 +87,6 @@ export default class VSCodeService {
       reason: 'Find history - not needed in new worktree'
     }
   ] as const;
-
-  static async #getEditorCommand(): Promise<string> {
-    const config = await ConfigService.loadConfig();
-    const project = await ProjectConfigService.getCurrentProject();
-    // Priority: project-specific config > global config > default 'code'
-    return (
-      project?.vsCodeAlternativeCommand ??
-      config.vsCodeAlternativeCommand ??
-      'code'
-    );
-  }
-
-  /**
-   * Determines the editor type based on the configured command.
-   * Defaults to VSCode if the command is not recognized.
-   *
-   * @returns The editor type (VSCode, Cursor, or Windsurf)
-   */
-  static async #getEditorType(): Promise<EditorType> {
-    const command = await this.#getEditorCommand();
-
-    // Normalize the command to lowercase for case-insensitive matching
-    const normalizedCommand = command.toLowerCase();
-
-    // Look up the editor type
-    return this.#COMMAND_TO_EDITOR_MAP[normalizedCommand] ?? EditorType.VSCode;
-  }
 
   /**
    * Gets the base directory where the current editor stores workspace storage.
@@ -339,49 +295,6 @@ export default class VSCodeService {
         { cause: error }
       );
     }
-  }
-
-  /**
-   * Computes the workspace ID that VS Code will use for a given folder path.
-   *
-   * This replicates VS Code's algorithm from:
-   * https://github.com/microsoft/vscode/blob/main/src/vs/platform/workspaces/node/workspaces.ts#L50-L80
-   *
-   * The algorithm:
-   * 1. Get the folder's creation time (birthtime on macOS/Windows, inode on Linux)
-   * 2. Compute MD5(path + creationTime)
-   *
-   * The storage directory is created by:
-   * https://github.com/microsoft/vscode/blob/main/src/vs/platform/storage/electron-main/storageMain.ts#L383-L404
-   *
-   * @param workspacePath The absolute path to the workspace folder
-   * @returns The workspace ID (32-character hex string)
-   */
-  static async #computeWorkspaceId(workspacePath: string): Promise<string> {
-    const stats = await fs.stat(workspacePath);
-    const currentOs = CurrentEnv.os;
-
-    // Get creation time based on platform
-    // This matches VS Code's platform-specific logic
-    let ctime: number;
-    if (currentOs === OperatingSystemType.Linux) {
-      // Linux: use inode number
-      ctime = stats.ino;
-    } else if (currentOs === OperatingSystemType.MacOSX) {
-      // macOS: use birthtime (file creation time)
-      ctime = stats.birthtime.getTime();
-    } else {
-      // Windows: use birthtimeMs with precision fix
-      ctime = Math.floor(stats.birthtimeMs);
-    }
-
-    // Compute MD5 hash: MD5(path + ctime)
-    const hash = createHash('md5')
-      .update(workspacePath)
-      .update(String(ctime))
-      .digest('hex');
-
-    return hash;
   }
 
   /**
@@ -601,6 +514,78 @@ export default class VSCodeService {
       );
       return [];
     }
+  }
+
+  static async #getEditorCommand(): Promise<string> {
+    const config = await ConfigService.loadConfig();
+    const project = await ProjectConfigService.getCurrentProject();
+    // Priority: project-specific config > global config > default 'code'
+    return (
+      project?.vsCodeAlternativeCommand ??
+      config.vsCodeAlternativeCommand ??
+      'code'
+    );
+  }
+
+  /**
+   * Determines the editor type based on the configured command.
+   * Defaults to VSCode if the command is not recognized.
+   *
+   * @returns The editor type (VSCode, Cursor, or Windsurf)
+   */
+  static async #getEditorType(): Promise<VSCodeEditorType> {
+    const command = await this.#getEditorCommand();
+
+    // Normalize the command to lowercase for case-insensitive matching
+    const normalizedCommand = command.toLowerCase();
+
+    // Look up the editor type
+    return (
+      this.#COMMAND_TO_EDITOR_MAP[normalizedCommand] ?? VSCodeEditorType.VSCode
+    );
+  }
+
+  /**
+   * Computes the workspace ID that VS Code will use for a given folder path.
+   *
+   * This replicates VS Code's algorithm from:
+   * https://github.com/microsoft/vscode/blob/main/src/vs/platform/workspaces/node/workspaces.ts#L50-L80
+   *
+   * The algorithm:
+   * 1. Get the folder's creation time (birthtime on macOS/Windows, inode on Linux)
+   * 2. Compute MD5(path + creationTime)
+   *
+   * The storage directory is created by:
+   * https://github.com/microsoft/vscode/blob/main/src/vs/platform/storage/electron-main/storageMain.ts#L383-L404
+   *
+   * @param workspacePath The absolute path to the workspace folder
+   * @returns The workspace ID (32-character hex string)
+   */
+  static async #computeWorkspaceId(workspacePath: string): Promise<string> {
+    const stats = await fs.stat(workspacePath);
+    const currentOs = CurrentEnv.os;
+
+    // Get creation time based on platform
+    // This matches VS Code's platform-specific logic
+    let ctime: number;
+    if (currentOs === OperatingSystemType.Linux) {
+      // Linux: use inode number
+      ctime = stats.ino;
+    } else if (currentOs === OperatingSystemType.MacOSX) {
+      // macOS: use birthtime (file creation time)
+      ctime = stats.birthtime.getTime();
+    } else {
+      // Windows: use birthtimeMs with precision fix
+      ctime = Math.floor(stats.birthtimeMs);
+    }
+
+    // Compute MD5 hash: MD5(path + ctime)
+    const hash = createHash('md5')
+      .update(workspacePath)
+      .update(String(ctime))
+      .digest('hex');
+
+    return hash;
   }
 
   /**

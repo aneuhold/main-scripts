@@ -2,9 +2,9 @@ import { DR, ErrorUtils, sleep } from '@aneuhold/core-ts-lib';
 import { select } from '@inquirer/prompts';
 import { ExecOptions, exec as normalExec, spawn } from 'child_process';
 import util from 'util';
-import CurrentEnv, { OperatingSystemType } from '../utils/CurrentEnv.js';
-
-type ExecCmdReturnType = { didComplete: boolean; output: string };
+import CurrentEnv from '../utils/CurrentEnv.js';
+import { OperatingSystemType } from '../utils/CurrentEnv.types.js';
+import { ExecCmdReturnType } from './CLI.service.types.js';
 
 /**
  * A service which can be used to interact with the command line on the current

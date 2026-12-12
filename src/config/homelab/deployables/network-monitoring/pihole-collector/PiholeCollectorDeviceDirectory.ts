@@ -1,18 +1,9 @@
 import {
+  PiholeCollectorAddressOwner,
   PiholeCollectorDeviceInfo,
   PiholeCollectorDeviceNames,
   PiholeApiDevice
 } from './types.js';
-
-/**
- * A span of time in which an IP belonged to a device, in seconds since the
- * epoch (both ends inclusive).
- */
-type AddressOwner = {
-  device: string;
-  from: number;
-  until: number;
-};
 
 /**
  * Identifies the device behind each client IP by MAC address, so a device's
@@ -37,7 +28,7 @@ export class PiholeCollectorDeviceDirectory {
    * the dashboard uses names as column names.
    */
   readonly deviceInfos: PiholeCollectorDeviceInfo[];
-  #owners = new Map<string, AddressOwner>();
+  #owners = new Map<string, PiholeCollectorAddressOwner>();
 
   /**
    * @param devices Pi-hole's devices

@@ -1,31 +1,5 @@
 import type { ILogger } from '@aneuhold/core-ts-lib';
-
-/**
- * Braille animation frames cycled while a spinner is active.
- */
-const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-
-/**
- * Milliseconds between spinner animation frames.
- */
-const FRAME_INTERVAL_MS = 80;
-
-/**
- * Handle to one live loading indicator. The handle is intentionally dumb. All
- * spinner coordination lives inside {@link CliLogger}.
- */
-type Spinner = {
-  /** Replaces the status text shown next to the spinner. */
-  update: (text: string) => void;
-  /** Signals activity: hides the spinner if shown and restarts any delay. */
-  poke: () => void;
-  /** Stops the spinner and prints a success line. */
-  succeed: (text?: string) => void;
-  /** Stops the spinner and prints a failure line. */
-  fail: (text?: string) => void;
-  /** Stops the spinner without printing a result line. */
-  stop: () => void;
-};
+import type { CliLoggerSpinner } from './CliLogger.types.js';
 
 /**
  * The project's {@link ILogger}. Logs emoji-prefixed lines and additionally owns
@@ -43,6 +17,16 @@ type Spinner = {
  * lines, so nothing is lost and captured output stays clean.
  */
 export default class CliLogger implements ILogger {
+  /**
+   * Braille animation frames cycled while a spinner is active.
+   */
+  static readonly #FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+
+  /**
+   * Milliseconds between spinner animation frames.
+   */
+  static readonly #FRAME_INTERVAL_MS = 80;
+
   static #verboseEnabled = false;
   static #spinnerText: string | undefined;
   static #spinnerFrame = 0;
@@ -63,7 +47,7 @@ export default class CliLogger implements ILogger {
    * Creates a loading indicator and returns a handle to drive it. With no delay
    * the spinner appears immediately; with `delayMs` it appears only once the
    * operation has stayed silent that long, so quick operations never flash a
-   * spinner. Report activity with {@link Spinner.poke} and completion with
+   * spinner. Report activity with {@link CliLoggerSpinner.poke} and completion with
    * `succeed`/`fail`/`stop`.
    *
    * Coordination is automatic: a delayed spinner stays suppressed while another
@@ -75,7 +59,10 @@ export default class CliLogger implements ILogger {
    * @param options.delayMs milliseconds of silence before the spinner appears;
    * omit or pass 0 to show it immediately
    */
-  static spinner(text: string, options: { delayMs?: number } = {}): Spinner {
+  static spinner(
+    text: string,
+    options: { delayMs?: number } = {}
+  ): CliLoggerSpinner {
     const id = Symbol(text);
     const delayMs = options.delayMs ?? 0;
     let label = text;
@@ -271,9 +258,10 @@ export default class CliLogger implements ILogger {
     }
     CliLogger.#renderFrame();
     CliLogger.#spinnerTimer = setInterval(() => {
-      CliLogger.#spinnerFrame = (CliLogger.#spinnerFrame + 1) % FRAMES.length;
+      CliLogger.#spinnerFrame =
+        (CliLogger.#spinnerFrame + 1) % CliLogger.#FRAMES.length;
       CliLogger.#renderFrame();
-    }, FRAME_INTERVAL_MS);
+    }, CliLogger.#FRAME_INTERVAL_MS);
     // Never let a lingering spinner hold the process open on exit.
     CliLogger.#spinnerTimer.unref();
   }
@@ -331,7 +319,7 @@ export default class CliLogger implements ILogger {
   static #renderFrame(): void {
     CliLogger.#clearLine();
     process.stdout.write(
-      `${FRAMES[CliLogger.#spinnerFrame]} ${CliLogger.#spinnerText ?? ''}`
+      `${CliLogger.#FRAMES[CliLogger.#spinnerFrame]} ${CliLogger.#spinnerText ?? ''}`
     );
   }
 

@@ -2,17 +2,12 @@ import { DR } from '@aneuhold/core-ts-lib';
 import { findDeployable } from '../../config/homelab/registry.js';
 import {
   Deployable,
+  DeployableOpExtraArg,
   DeployableOpKey,
   DeployableState,
   DetectionContext
 } from '../../config/homelab/types.js';
-import { MainScriptsConfig } from '../Config.service.js';
-
-/**
- * Extra argument carried by an op: a service name for `logs`, a `removeVolumes`
- * flag for `teardown`.
- */
-type ExtraArg = string | boolean | undefined;
+import { MainScriptsConfig } from '../Config.service.types.js';
 
 /**
  * Dispatches uniform lifecycle ops to a {@link Deployable}. Ops are pre-resolved
@@ -36,7 +31,7 @@ export default class HomeLabDeployableService {
     op: DeployableOpKey,
     target: Deployable,
     config: MainScriptsConfig,
-    extraArg?: ExtraArg,
+    extraArg?: DeployableOpExtraArg,
     ctx?: DetectionContext
   ): Promise<void> {
     if (!target.ops[op]) {
@@ -64,7 +59,7 @@ export default class HomeLabDeployableService {
     op: DeployableOpKey,
     target: Deployable,
     config: MainScriptsConfig,
-    extraArg?: ExtraArg
+    extraArg?: DeployableOpExtraArg
   ): Promise<void> {
     switch (op) {
       case 'deploy':

@@ -24,6 +24,19 @@ export type PiholeCollectorInfluxSettings = {
 export type PiholeCollectorDeviceNames = Record<string, string>;
 
 /**
+ * A page of queries from `GET /api/queries`.
+ */
+export type PiholeApiQueriesResponse = {
+  queries: PiholeApiQuery[];
+  /** Number of queries matching the filters, which can exceed `queries.length`. */
+  recordsFiltered: number;
+  /** Earliest query time held in Pi-hole's in-memory database. */
+  earliestInMemory: number;
+  /** Earliest query time held in Pi-hole's on-disk database. */
+  earliestOnDisk: number;
+};
+
+/**
  * One query from Pi-hole's `GET /api/queries`, narrowed to the fields used
  * here.
  */
@@ -68,6 +81,16 @@ export type PiholeCollectorDeviceInfo = {
   name: string;
   /** Maker of the device's network hardware, from its MAC address. */
   vendor: string | null;
+};
+
+/**
+ * A span of time in which an IP belonged to a device, in seconds since the
+ * epoch (both ends inclusive).
+ */
+export type PiholeCollectorAddressOwner = {
+  device: string;
+  from: number;
+  until: number;
 };
 
 /**

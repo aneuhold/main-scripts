@@ -33,74 +33,6 @@ export default class HomeLabReconcileService {
    * concurrently behind a spinner so connect timeouts overlap and progress stays
    * visible.
    */
-
-  /**
-   * Detects a single machine: universal SSH reachability, then each capability
-   * detector that applies to the machine's kind (e.g. Docker container sets for
-   * docker hosts). Capability knowledge lives in {@link CAPABILITY_DETECTORS},
-   * not here.
-   *
-   * @param machine the machine to detect
-   */
-
-  /**
-   * Observes the given targets (default: all top-level deployables) against a
-   * fresh detection context, classifies drift, and emits convergence actions. Also
-   * reports containers found on docker hosts that match no registry deployable
-   * as {@link DriftStatus.Unmanaged}.
-   *
-   * @param targets deployables to reconcile; defaults to {@link DEPLOYABLES}
-   */
-
-  /**
-   * Classifies how a deployable's observed placements differ from its desired
-   * machine.
-   *
-   * @param target the deployable being reconciled
-   * @param observation what the deployable observed
-   */
-
-  /**
-   * Emits the convergence actions for a single classified deployable.
-   *
-   * @param target the deployable being reconciled
-   * @param observation what the deployable observed
-   * @param status the classified drift
-   */
-
-  /**
-   * Asks each capability detector for entities present on the machines it
-   * applies to that match no registry deployable (e.g. stray containers on a
-   * docker host), reported as {@link DriftStatus.Unmanaged}.
-   *
-   * @param ctx the detection context to scan
-   */
-
-  /**
-   * Groups planned actions by machine, separating adds (deploy/start) from
-   * removes (teardown).
-   *
-   * @param plan the plan whose actions to group
-   */
-
-  /**
-   * Prints a human-readable reconciliation report, the dry run that `audit`
-   * shows. Lists each deployable's drift status, then the per-machine change
-   * summary.
-   *
-   * @param plan the plan to print
-   */
-
-  /**
-   * Executes a plan's actions in order via {@link HomeLabDeployableService},
-   * respecting each deployable's `dependsOn` ordering during deploys. Passes the
-   * plan's detection context to deploys so already-satisfied dependencies are
-   * skipped instead of redundantly re-run.
-   *
-   * @param plan the plan to apply
-   * @param config user config passed to deploy ops
-   */
-
   static async buildDetectionContext(): Promise<DetectionContext> {
     const machineList = Object.values(HomeLabMachine);
     let done = 0;
@@ -132,6 +64,14 @@ export default class HomeLabReconcileService {
     return { machines };
   }
 
+  /**
+   * Observes the given targets (default: all top-level deployables) against a
+   * fresh detection context, classifies drift, and emits convergence actions. Also
+   * reports containers found on docker hosts that match no registry deployable
+   * as {@link DriftStatus.Unmanaged}.
+   *
+   * @param targets deployables to reconcile; defaults to {@link DEPLOYABLES}
+   */
   static async reconcile(
     targets: Deployable[] = DEPLOYABLES
   ): Promise<ConvergencePlan> {
@@ -151,6 +91,12 @@ export default class HomeLabReconcileService {
     return { items, actions, ctx };
   }
 
+  /**
+   * Groups planned actions by machine, separating adds (deploy/start) from
+   * removes (teardown).
+   *
+   * @param plan the plan whose actions to group
+   */
   static groupActionsByMachine(
     plan: ConvergencePlan
   ): Map<HomeLabMachine, { adds: PlannedAction[]; removes: PlannedAction[] }> {
@@ -167,6 +113,13 @@ export default class HomeLabReconcileService {
     return grouped;
   }
 
+  /**
+   * Prints a human-readable reconciliation report, the dry run that `audit`
+   * shows. Lists each deployable's drift status, then the per-machine change
+   * summary.
+   *
+   * @param plan the plan to print
+   */
   static printPlan(plan: ConvergencePlan): void {
     DR.logger.info('Home lab convergence plan:\n');
 
@@ -200,6 +153,15 @@ export default class HomeLabReconcileService {
     }
   }
 
+  /**
+   * Executes a plan's actions in order via {@link HomeLabDeployableService},
+   * respecting each deployable's `dependsOn` ordering during deploys. Passes the
+   * plan's detection context to deploys so already-satisfied dependencies are
+   * skipped instead of redundantly re-run.
+   *
+   * @param plan the plan to apply
+   * @param config user config passed to deploy ops
+   */
   static async apply(
     plan: ConvergencePlan,
     config: MainScriptsConfig
@@ -224,6 +186,14 @@ export default class HomeLabReconcileService {
     }
   }
 
+  /**
+   * Detects a single machine: universal SSH reachability, then each capability
+   * detector that applies to the machine's kind (e.g. Docker container sets for
+   * docker hosts). Capability knowledge lives in {@link CAPABILITY_DETECTORS},
+   * not here.
+   *
+   * @param machine the machine to detect
+   */
   static async #detectMachine(
     machine: HomeLabMachine
   ): Promise<MachineSnapshot> {
@@ -246,6 +216,13 @@ export default class HomeLabReconcileService {
     return snapshot;
   }
 
+  /**
+   * Classifies how a deployable's observed placements differ from its desired
+   * machine.
+   *
+   * @param target the deployable being reconciled
+   * @param observation what the deployable observed
+   */
   static #classify(target: Deployable, observation: Observation): DriftStatus {
     const { placements } = observation;
     if (placements.length === 0) return DriftStatus.Missing;
@@ -258,6 +235,13 @@ export default class HomeLabReconcileService {
       : DriftStatus.Ok;
   }
 
+  /**
+   * Emits the convergence actions for a single classified deployable.
+   *
+   * @param target the deployable being reconciled
+   * @param observation what the deployable observed
+   * @param status the classified drift
+   */
   static #planActions(
     target: Deployable,
     observation: Observation,
@@ -288,6 +272,13 @@ export default class HomeLabReconcileService {
     }
   }
 
+  /**
+   * Asks each capability detector for entities present on the machines it
+   * applies to that match no registry deployable (e.g. stray containers on a
+   * docker host), reported as {@link DriftStatus.Unmanaged}.
+   *
+   * @param ctx the detection context to scan
+   */
   static #findUnmanaged(ctx: DetectionContext): ReconcileItem[] {
     const items: ReconcileItem[] = [];
     for (const machine of Object.values(HomeLabMachine)) {

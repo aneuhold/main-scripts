@@ -2,82 +2,34 @@ import { DR, JsonUtils } from '@aneuhold/core-ts-lib';
 import { access, mkdir, readFile, writeFile } from 'fs/promises';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
-
-/**
- * The path to the localData folder. This should be targeted to one level out
- * of the root directory that way it isn't stored in the `lib` folder when
- * compiled.
- */
-const fileName = fileURLToPath(import.meta.url);
-const directoryName = dirname(fileName);
-const LOCALDATA_PATH = path.join(directoryName, '..', '..', '..', 'localData');
-
-/**
- * The database store path. This is relative to the root of the project
- */
-const DB_PATH = path.join(LOCALDATA_PATH, 'storeDb.json');
-
-export type StoreDb = {
-  lastUpdateCheckDate?: string;
-};
-
-/**
- * Type guard that checks whether an unknown value matches the {@link StoreDb}
- * shape.
- *
- * @param value the value to narrow
- */
-const isStoreDb = (value: unknown): value is StoreDb =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+import { StoreDb } from './Store.types.js';
 
 /**
  * Represents the secondary storage data store for the scripts.
  */
 class Store {
   /**
+   * The path to the localData folder. This should be targeted to one level out
+   * of the root directory that way it isn't stored in the `lib` folder when
+   * compiled.
+   */
+  static readonly #LOCALDATA_PATH = path.join(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '..',
+    'localData'
+  );
+
+  /**
+   * The database store path. This is relative to the root of the project
+   */
+  static readonly #DB_PATH = path.join(Store.#LOCALDATA_PATH, 'storeDb.json');
+
+  /**
    * Holds the database in-memory for use.
    */
   static #db: StoreDb | undefined;
-
-  static async #writeDb(updatedDb: StoreDb) {
-    DR.logger.verbose.info('Attempting to write to the store db file...');
-    await writeFile(DB_PATH, JSON.stringify(updatedDb), {
-      flag: 'w+'
-    });
-  }
-
-  static async #checkDb() {
-    if (!Store.#db) {
-      Store.#db = await Store.#getDb();
-    }
-  }
-
-  static async #getDb(): Promise<StoreDb> {
-    try {
-      DR.logger.verbose.info(`Checking to see if ${DB_PATH} exists`);
-      await access(DB_PATH);
-      DR.logger.verbose.info(`${DB_PATH} exists...`);
-      return JsonUtils.parseWithGuard(
-        await readFile(DB_PATH, 'utf-8'),
-        isStoreDb
-      );
-    } catch {
-      // DB doesn't exist, so write the file first.
-      DR.logger.verbose.info('Creating the database...');
-      try {
-        await access(LOCALDATA_PATH);
-        DR.logger.verbose.success(`${LOCALDATA_PATH} exists.`);
-      } catch {
-        DR.logger.verbose.error(
-          `${LOCALDATA_PATH} doesn't exist. Creating now...`
-        );
-        await mkdir(LOCALDATA_PATH);
-      }
-      await writeFile(DB_PATH, '{}', { flag: 'w+' });
-      DR.logger.verbose.success(`Created ${DB_PATH}`);
-      return {};
-    }
-  }
 
   /**
    * Sets a value on the db.
@@ -105,6 +57,56 @@ class Store {
       return null;
     }
     return Store.#db[key];
+  }
+
+  /**
+   * Type guard that checks whether an unknown value matches the {@link StoreDb}
+   * shape.
+   *
+   * @param value the value to narrow
+   */
+  static #isStoreDb(value: unknown): value is StoreDb {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
+  static async #writeDb(updatedDb: StoreDb) {
+    DR.logger.verbose.info('Attempting to write to the store db file...');
+    await writeFile(Store.#DB_PATH, JSON.stringify(updatedDb), {
+      flag: 'w+'
+    });
+  }
+
+  static async #checkDb() {
+    if (!Store.#db) {
+      Store.#db = await Store.#getDb();
+    }
+  }
+
+  static async #getDb(): Promise<StoreDb> {
+    try {
+      DR.logger.verbose.info(`Checking to see if ${Store.#DB_PATH} exists`);
+      await access(Store.#DB_PATH);
+      DR.logger.verbose.info(`${Store.#DB_PATH} exists...`);
+      return JsonUtils.parseWithGuard(
+        await readFile(Store.#DB_PATH, 'utf-8'),
+        Store.#isStoreDb
+      );
+    } catch {
+      // DB doesn't exist, so write the file first.
+      DR.logger.verbose.info('Creating the database...');
+      try {
+        await access(Store.#LOCALDATA_PATH);
+        DR.logger.verbose.success(`${Store.#LOCALDATA_PATH} exists.`);
+      } catch {
+        DR.logger.verbose.error(
+          `${Store.#LOCALDATA_PATH} doesn't exist. Creating now...`
+        );
+        await mkdir(Store.#LOCALDATA_PATH);
+      }
+      await writeFile(Store.#DB_PATH, '{}', { flag: 'w+' });
+      DR.logger.verbose.success(`Created ${Store.#DB_PATH}`);
+      return {};
+    }
   }
 }
 
