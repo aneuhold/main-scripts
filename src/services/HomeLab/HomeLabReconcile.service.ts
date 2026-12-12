@@ -15,9 +15,9 @@ import {
   ReconcileItem
 } from '../../config/homelab/types.js';
 import CliLogger from '../../utils/CliLogger.js';
-import { MainScriptsConfig } from '../Config.service.js';
 import HomeLabDeployableService from './HomeLabDeployable.service.js';
 import HomeLabNetworkService from './HomeLabNetwork.service.js';
+import { MainScriptsConfig } from '../Config.service.types.js';
 
 /**
  * Owns desired-state reconciliation for the home lab: detects every reachable
@@ -65,36 +65,6 @@ export default class HomeLabReconcileService {
   }
 
   /**
-   * Detects a single machine: universal SSH reachability, then each capability
-   * detector that applies to the machine's kind (e.g. Docker container sets for
-   * docker hosts). Capability knowledge lives in {@link CAPABILITY_DETECTORS},
-   * not here.
-   *
-   * @param machine the machine to detect
-   */
-  static async #detectMachine(
-    machine: HomeLabMachine
-  ): Promise<MachineSnapshot> {
-    const reachable = await HomeLabNetworkService.sshCapture(
-      machine,
-      'echo ok',
-      8
-    );
-    let snapshot: MachineSnapshot = {
-      reachable: reachable.exitCode === 0 && reachable.output === 'ok'
-    };
-    if (!snapshot.reachable) return snapshot;
-
-    const kind = MACHINES[machine].kind;
-    for (const detector of CAPABILITY_DETECTORS) {
-      if (detector.appliesTo.includes(kind)) {
-        snapshot = { ...snapshot, ...(await detector.detect(machine)) };
-      }
-    }
-    return snapshot;
-  }
-
-  /**
    * Observes the given targets (default: all top-level deployables) against a
    * fresh detection context, classifies drift, and emits convergence actions. Also
    * reports containers found on docker hosts that match no registry deployable
@@ -119,83 +89,6 @@ export default class HomeLabReconcileService {
     items.push(...this.#findUnmanaged(ctx));
 
     return { items, actions, ctx };
-  }
-
-  /**
-   * Classifies how a deployable's observed placements differ from its desired
-   * machine.
-   *
-   * @param target the deployable being reconciled
-   * @param observation what the deployable observed
-   */
-  static #classify(target: Deployable, observation: Observation): DriftStatus {
-    const { placements } = observation;
-    if (placements.length === 0) return DriftStatus.Missing;
-
-    const onDesired = placements.find((p) => p.machine === target.machine);
-    if (!onDesired) return DriftStatus.Misplaced;
-
-    return onDesired.state === DeployableState.Stopped
-      ? DriftStatus.Stopped
-      : DriftStatus.Ok;
-  }
-
-  /**
-   * Emits the convergence actions for a single classified deployable.
-   *
-   * @param target the deployable being reconciled
-   * @param observation what the deployable observed
-   * @param status the classified drift
-   */
-  static #planActions(
-    target: Deployable,
-    observation: Observation,
-    status: DriftStatus
-  ): PlannedAction[] {
-    switch (status) {
-      case DriftStatus.Missing:
-        return [{ op: 'deploy', deployable: target, machine: target.machine }];
-      case DriftStatus.Stopped:
-        return [{ op: 'start', deployable: target, machine: target.machine }];
-      case DriftStatus.Misplaced: {
-        const actions: PlannedAction[] = observation.placements
-          .filter((p) => p.machine !== target.machine)
-          .map((p) => ({
-            op: 'teardown' as const,
-            deployable: target.onMachine(p.machine),
-            machine: p.machine
-          }));
-        actions.push({
-          op: 'deploy',
-          deployable: target,
-          machine: target.machine
-        });
-        return actions;
-      }
-      default:
-        return [];
-    }
-  }
-
-  /**
-   * Asks each capability detector for entities present on the machines it
-   * applies to that match no registry deployable (e.g. stray containers on a
-   * docker host), reported as {@link DriftStatus.Unmanaged}.
-   *
-   * @param ctx the detection context to scan
-   */
-  static #findUnmanaged(ctx: DetectionContext): ReconcileItem[] {
-    const items: ReconcileItem[] = [];
-    for (const machine of Object.values(HomeLabMachine)) {
-      const kind = MACHINES[machine].kind;
-      const snapshot = ctx.machines[machine];
-      for (const detector of CAPABILITY_DETECTORS) {
-        if (detector.appliesTo.includes(kind) && detector.findUnmanaged) {
-          items.push(...detector.findUnmanaged(machine, snapshot));
-        }
-      }
-    }
-    return items;
   }
 
   /**
@@ -291,5 +184,112 @@ export default class HomeLabReconcileService {
         );
       }
     }
+  }
+
+  /**
+   * Detects a single machine: universal SSH reachability, then each capability
+   * detector that applies to the machine's kind (e.g. Docker container sets for
+   * docker hosts). Capability knowledge lives in {@link CAPABILITY_DETECTORS},
+   * not here.
+   *
+   * @param machine the machine to detect
+   */
+  static async #detectMachine(
+    machine: HomeLabMachine
+  ): Promise<MachineSnapshot> {
+    const reachable = await HomeLabNetworkService.sshCapture(
+      machine,
+      'echo ok',
+      8
+    );
+    let snapshot: MachineSnapshot = {
+      reachable: reachable.exitCode === 0 && reachable.output === 'ok'
+    };
+    if (!snapshot.reachable) return snapshot;
+
+    const kind = MACHINES[machine].kind;
+    for (const detector of CAPABILITY_DETECTORS) {
+      if (detector.appliesTo.includes(kind)) {
+        snapshot = { ...snapshot, ...(await detector.detect(machine)) };
+      }
+    }
+    return snapshot;
+  }
+
+  /**
+   * Classifies how a deployable's observed placements differ from its desired
+   * machine.
+   *
+   * @param target the deployable being reconciled
+   * @param observation what the deployable observed
+   */
+  static #classify(target: Deployable, observation: Observation): DriftStatus {
+    const { placements } = observation;
+    if (placements.length === 0) return DriftStatus.Missing;
+
+    const onDesired = placements.find((p) => p.machine === target.machine);
+    if (!onDesired) return DriftStatus.Misplaced;
+
+    return onDesired.state === DeployableState.Stopped
+      ? DriftStatus.Stopped
+      : DriftStatus.Ok;
+  }
+
+  /**
+   * Emits the convergence actions for a single classified deployable.
+   *
+   * @param target the deployable being reconciled
+   * @param observation what the deployable observed
+   * @param status the classified drift
+   */
+  static #planActions(
+    target: Deployable,
+    observation: Observation,
+    status: DriftStatus
+  ): PlannedAction[] {
+    switch (status) {
+      case DriftStatus.Missing:
+        return [{ op: 'deploy', deployable: target, machine: target.machine }];
+      case DriftStatus.Stopped:
+        return [{ op: 'start', deployable: target, machine: target.machine }];
+      case DriftStatus.Misplaced: {
+        const actions: PlannedAction[] = observation.placements
+          .filter((p) => p.machine !== target.machine)
+          .map((p) => ({
+            op: 'teardown' as const,
+            deployable: target.onMachine(p.machine),
+            machine: p.machine
+          }));
+        actions.push({
+          op: 'deploy',
+          deployable: target,
+          machine: target.machine
+        });
+        return actions;
+      }
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Asks each capability detector for entities present on the machines it
+   * applies to that match no registry deployable (e.g. stray containers on a
+   * docker host), reported as {@link DriftStatus.Unmanaged}.
+   *
+   * @param ctx the detection context to scan
+   */
+  static #findUnmanaged(ctx: DetectionContext): ReconcileItem[] {
+    const items: ReconcileItem[] = [];
+    for (const machine of Object.values(HomeLabMachine)) {
+      const kind = MACHINES[machine].kind;
+      const snapshot = ctx.machines[machine];
+      for (const detector of CAPABILITY_DETECTORS) {
+        if (detector.appliesTo.includes(kind) && detector.findUnmanaged) {
+          items.push(...detector.findUnmanaged(machine, snapshot));
+        }
+      }
+    }
+    return items;
   }
 }

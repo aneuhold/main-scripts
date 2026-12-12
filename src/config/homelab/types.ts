@@ -1,4 +1,4 @@
-import { MainScriptsConfig } from '../../services/Config.service.js';
+import { MainScriptsConfig } from '../../services/Config.service.types.js';
 
 /**
  * Identifies a physical machine in the home lab. Use stable hardware
@@ -71,6 +71,12 @@ export type DeployableOps = {
  * Name of one of the lifecycle operations.
  */
 export type DeployableOpKey = keyof DeployableOps;
+
+/**
+ * Extra argument carried by an op: a service name for `logs`, a `removeVolumes`
+ * flag for `teardown`, etc.
+ */
+export type DeployableOpExtraArg = string | boolean | undefined;
 
 /**
  * The observed state of a deployable at a single placement. The "present"

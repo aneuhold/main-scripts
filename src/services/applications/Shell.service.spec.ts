@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import OSProcessService, {
-  ProcessDetail,
-  ProcessInfo
-} from '../OSProcess.service.js';
+import OSProcessService from '../OSProcess.service.js';
 import ShellService from './Shell.service.js';
+import { ProcessDetail, ProcessInfo } from '../OSProcess.service.types.js';
 
 // Mock the logger to avoid console noise during tests
 vi.mock('@aneuhold/core-ts-lib', async () => {

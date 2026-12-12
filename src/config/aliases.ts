@@ -1,4 +1,4 @@
-import { OperatingSystemType } from '../utils/CurrentEnv.js';
+import { OperatingSystemType } from '../utils/CurrentEnv.types.js';
 
 export type AliasInfo = {
   [osType in OperatingSystemType]: string;

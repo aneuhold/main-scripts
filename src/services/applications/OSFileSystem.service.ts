@@ -1,8 +1,9 @@
 import { DR, FileSystemService } from '@aneuhold/core-ts-lib';
 import { access, appendFile, readFile, writeFile } from 'fs/promises';
 import path from 'path';
-import CurrentEnv, { OperatingSystemType } from '../../utils/CurrentEnv.js';
+import CurrentEnv from '../../utils/CurrentEnv.js';
 import CLIService from '../CLI.service.js';
+import { OperatingSystemType } from '../../utils/CurrentEnv.types.js';
 
 /**
  * A service which can be used to interact with the file system application on

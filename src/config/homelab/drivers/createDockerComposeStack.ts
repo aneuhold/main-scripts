@@ -1,5 +1,4 @@
 import { DR } from '@aneuhold/core-ts-lib';
-import { MainScriptsConfig } from '../../../services/Config.service.js';
 import DockerService from '../../../services/applications/Docker.service.js';
 import HomeLabDockerService from '../../../services/HomeLab/HomeLabDocker.service.js';
 import HomeLabNetworkService from '../../../services/HomeLab/HomeLabNetwork.service.js';
@@ -14,6 +13,7 @@ import {
 } from '../types.js';
 import { createDockerContainer } from './createDockerContainer.js';
 import { dockerHostSetupName } from './createDockerHostSetup.js';
+import { MainScriptsConfig } from '../../../services/Config.service.types.js';
 
 /**
  * A remote file to write during deploy: `[remotePath, content]`.

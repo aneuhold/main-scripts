@@ -1,11 +1,10 @@
 import { DR } from '@aneuhold/core-ts-lib';
-import ClaudeCodeService, {
-  ClaudeStorageKind
-} from '../services/applications/ClaudeCode.service.js';
+import ClaudeCodeService from '../services/applications/ClaudeCode.service.js';
 import ShellService from '../services/applications/Shell.service.js';
 import CLIService from '../services/CLI.service.js';
 import TextFormattingService from '../services/TextFormatting.service.js';
 import CurrentEnv from '../utils/CurrentEnv.js';
+import { ClaudeStorageKind } from '../services/applications/ClaudeCode.service.types.js';
 
 /**
  * Different things that can be shown.

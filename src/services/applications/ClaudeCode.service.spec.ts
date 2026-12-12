@@ -13,8 +13,10 @@ import {
 } from 'vitest';
 import { TestUtils } from '../../../test-utils/TestUtils.js';
 import CurrentEnv from '../../utils/CurrentEnv.js';
-import OSProcessService, { type ProcessInfo } from '../OSProcess.service.js';
-import ClaudeCodeService, { ClaudeStorageKind } from './ClaudeCode.service.js';
+import OSProcessService from '../OSProcess.service.js';
+import ClaudeCodeService from './ClaudeCode.service.js';
+import type { ProcessInfo } from '../OSProcess.service.types.js';
+import { ClaudeStorageKind } from './ClaudeCode.service.types.js';
 
 // Mock the logger to avoid console noise during tests
 vi.mock('@aneuhold/core-ts-lib', async () => {

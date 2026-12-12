@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeLabNetworkService from '../../../services/HomeLab/HomeLabNetwork.service.js';
-import { MainScriptsConfig } from '../../../services/Config.service.js';
 import { HomeLabMachine } from '../types.js';
 import { createDockerComposeStack } from './createDockerComposeStack.js';
+import { MainScriptsConfig } from '../../../services/Config.service.types.js';
 
 // Mock the logger to avoid console noise during tests
 vi.mock('@aneuhold/core-ts-lib', async () => {

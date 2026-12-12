@@ -2,12 +2,13 @@ import { DR } from '@aneuhold/core-ts-lib';
 import path from 'path';
 import ITermService from '../services/applications/ITerm.service.js';
 import CLIService from '../services/CLI.service.js';
+import { ProjectConfigService } from '../services/ProjectConfig.service.js';
+import CurrentEnv from '../utils/CurrentEnv.js';
 import {
   MainScriptsConfigPane,
   MainScriptsConfigPaneSplitDirection
-} from '../services/Config.service.js';
-import { ProjectConfigService } from '../services/ProjectConfig.service.js';
-import CurrentEnv, { TerminalType } from '../utils/CurrentEnv.js';
+} from '../services/Config.service.types.js';
+import { TerminalType } from '../utils/CurrentEnv.types.js';
 
 /**
  * Sets up the development environment in the current directory. Runs the

@@ -1,13 +1,7 @@
 import { DR, ErrorUtils } from '@aneuhold/core-ts-lib';
 import path from 'path';
 import CLIService from '../CLI.service.js';
-
-export type WorktreeInfo = {
-  path: string;
-  branch: string;
-  commit: string;
-  isMain: boolean;
-};
+import { WorktreeInfo } from './Git.service.types.js';
 
 export default class GitService {
   /**

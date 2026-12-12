@@ -2,7 +2,6 @@ import { DR } from '@aneuhold/core-ts-lib';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { MainScriptsConfig } from '../../../../services/Config.service.js';
 import {
   createDockerComposeStack,
   RemoteFile
@@ -10,6 +9,7 @@ import {
 import { MACHINES } from '../../machines.js';
 import { HomeLabMachine } from '../../types.js';
 import { createRouterDns, LAN_SUBNET } from './routerDns.js';
+import { MainScriptsConfig } from '../../../../services/Config.service.types.js';
 
 /**
  * Directory holding this deployable's co-located yaml assets. `pnpm build`

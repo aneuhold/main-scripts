@@ -3,37 +3,11 @@ import { readdir } from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import CLIService from '../services/CLI.service.js';
-
-/**
- * The type of shell that the current environment is running.
- *
- * The actual string is the command used to start that shell.
- */
-export enum ShellType {
-  PowerShellCore = 'pwsh',
-  PowerShellDesktop = 'powershell',
-  Bash = 'bash',
-  Fish = 'fish',
-  Zsh = 'zsh',
-  CommandPrompt = 'cmd',
-  Unknown = 'unknown'
-}
-
-export enum OperatingSystemType {
-  Windows,
-  MacOSX,
-  Linux,
-  Unknown
-}
-
-/**
- * The type of terminal that the current environment is running.
- */
-export enum TerminalType {
-  WindowsTerminal,
-  ITerm2,
-  Unknown
-}
+import {
+  OperatingSystemType,
+  ShellType,
+  TerminalType
+} from './CurrentEnv.types.js';
 
 /**
  * Provides information relevant to the current environment this script is

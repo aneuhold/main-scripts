@@ -1,21 +1,7 @@
-/**
- * A `tell` block that can be executed in an OSA script.
- */
-export type OsaScriptTellBlock = {
-  /**
-   * The command that goes after the `tell` keyword in the first line of the
-   * block.
-   */
-  tellCommand: string;
-  sections: OsaScriptSection[];
-};
-
-/**
- * A plain command that can be executed in an OSA script.
- */
-export type OsaScriptCommand = string;
-
-export type OsaScriptSection = OsaScriptTellBlock | OsaScriptCommand;
+import {
+  OsaScriptSection,
+  OsaScriptTellBlock
+} from './OsaScriptBuilder.types.js';
 
 export default class OsaScriptBuilder {
   #currentScript: OsaScriptSection[] = [];
@@ -55,6 +41,15 @@ export default class OsaScriptBuilder {
   }
 
   /**
+   * Escapes single quotes in a string.
+   *
+   * @param stringToEscape The string to escape.
+   */
+  static #escapeSingleQuotes(stringToEscape: string): string {
+    return stringToEscape.replace(/'/g, `'\\''`);
+  }
+
+  /**
    * Stringifies an OSA script section.
    *
    * @param section The section to stringify.
@@ -71,14 +66,5 @@ export default class OsaScriptBuilder {
     });
     stringifiedSection += ` -e 'end tell'`;
     return stringifiedSection;
-  }
-
-  /**
-   * Escapes single quotes in a string.
-   *
-   * @param stringToEscape The string to escape.
-   */
-  static #escapeSingleQuotes(stringToEscape: string): string {
-    return stringToEscape.replace(/'/g, `'\\''`);
   }
 }

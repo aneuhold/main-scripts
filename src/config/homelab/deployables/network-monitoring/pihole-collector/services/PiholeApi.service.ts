@@ -3,22 +3,10 @@ import PiholeCollectorTypeGuardService from './PiholeCollectorTypeGuard.service.
 import {
   PiholeApiDevice,
   PiholeApiDeviceAddress,
+  PiholeApiQueriesResponse,
   PiholeApiQuery,
   PiholeApiSettings
 } from '../types.js';
-
-/**
- * A page of queries from `GET /api/queries`.
- */
-type QueriesResponse = {
-  queries: PiholeApiQuery[];
-  /** Number of queries matching the filters, which can exceed `queries.length`. */
-  recordsFiltered: number;
-  /** Earliest query time held in Pi-hole's in-memory database. */
-  earliestInMemory: number;
-  /** Earliest query time held in Pi-hole's on-disk database. */
-  earliestOnDisk: number;
-};
 
 /**
  * Reads Pi-hole's query log and network table through its API, keeping one
@@ -123,7 +111,7 @@ export default class PiholeApiService {
    *
    * @param body the parsed JSON body
    */
-  static #toQueriesResponse(body: unknown): QueriesResponse {
+  static #toQueriesResponse(body: unknown): PiholeApiQueriesResponse {
     if (
       !PiholeCollectorTypeGuardService.isRecord(body) ||
       !Array.isArray(body.queries) ||

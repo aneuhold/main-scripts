@@ -2,7 +2,8 @@ import { FileSystemService } from '@aneuhold/core-ts-lib';
 import os from 'os';
 import path from 'path';
 import aliases from '../config/aliases.js';
-import CurrentEnv, { OperatingSystemType } from '../utils/CurrentEnv.js';
+import CurrentEnv from '../utils/CurrentEnv.js';
+import { OperatingSystemType } from '../utils/CurrentEnv.types.js';
 
 /**
  * Sets up the Aliases of standard commands that every operating system

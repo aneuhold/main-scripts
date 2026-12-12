@@ -1,5 +1,6 @@
-import CurrentEnv, { OperatingSystemType } from '../../utils/CurrentEnv.js';
+import CurrentEnv from '../../utils/CurrentEnv.js';
 import CLIService from '../CLI.service.js';
+import { OperatingSystemType } from '../../utils/CurrentEnv.types.js';
 
 /**
  * A service that provides functionality for interacting with the Chrome

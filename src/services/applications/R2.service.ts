@@ -1,7 +1,8 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { readFile } from 'fs/promises';
 import path from 'path';
-import { ConfigService, MainScriptsConfigImg } from '../Config.service.js';
+import { ConfigService } from '../Config.service.js';
+import { MainScriptsConfigImg } from '../Config.service.types.js';
 
 /**
  * A service for uploading files to a Cloudflare R2 bucket using the

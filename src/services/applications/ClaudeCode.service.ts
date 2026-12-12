@@ -2,33 +2,15 @@ import { DR } from '@aneuhold/core-ts-lib';
 import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
-import CurrentEnv, { OperatingSystemType } from '../../utils/CurrentEnv.js';
+import CurrentEnv from '../../utils/CurrentEnv.js';
 import CLIService from '../CLI.service.js';
 import OSProcessService from '../OSProcess.service.js';
 import TextFormattingService from '../TextFormatting.service.js';
-
-/**
- * The kinds of data Claude Code stores on disk for its sessions.
- */
-export enum ClaudeStorageKind {
-  Scratchpad = 'scratchpad',
-  Transcript = 'transcript',
-  FileHistory = 'file-history'
-}
-
-/**
- * The data one Claude Code session holds in one storage location.
- */
-export type ClaudeStorageItem = {
-  kind: ClaudeStorageKind;
-  /** The session's cwd with non-alphanumerics as `-`. Empty for file history. */
-  projectKey: string;
-  sessionId: string;
-  paths: string[];
-  sizeBytes: number;
-  modifiedAt: Date;
-  isRunning: boolean;
-};
+import { OperatingSystemType } from '../../utils/CurrentEnv.types.js';
+import {
+  ClaudeStorageItem,
+  ClaudeStorageKind
+} from './ClaudeCode.service.types.js';
 
 /**
  * Service for inspecting and removing the per-session data Claude Code stores
