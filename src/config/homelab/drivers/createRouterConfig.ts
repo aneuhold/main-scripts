@@ -1,5 +1,4 @@
 import { DR } from '@aneuhold/core-ts-lib';
-import { MainScriptsConfig } from '../../../services/Config.service.js';
 import HomeLabNetworkService from '../../../services/HomeLab/HomeLabNetwork.service.js';
 import {
   Deployable,
@@ -9,6 +8,7 @@ import {
   DetectionContext,
   HomeLabMachine
 } from '../types.js';
+import { MainScriptsConfig } from '../../../services/Config.service.types.js';
 
 /**
  * Wraps `delete` of each EdgeOS config path in an inline existence check that

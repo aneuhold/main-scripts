@@ -1,6 +1,7 @@
 import CurrentEnv from '../utils/CurrentEnv.js';
 import GitService from './applications/Git.service.js';
-import { ConfigService, MainScriptsConfigProject } from './Config.service.js';
+import { ConfigService } from './Config.service.js';
+import { MainScriptsConfigProject } from './Config.service.types.js';
 
 /**
  * Service for loading project configurations from user config.

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import CurrentEnv, { OperatingSystemType } from '../utils/CurrentEnv.js';
+import CurrentEnv from '../utils/CurrentEnv.js';
 import CLIService from './CLI.service.js';
-import OSProcessService, { ProcessDetail } from './OSProcess.service.js';
+import OSProcessService from './OSProcess.service.js';
+import { OperatingSystemType } from '../utils/CurrentEnv.types.js';
+import { ProcessDetail } from './OSProcess.service.types.js';
 
 // Mock the logger to avoid console noise during tests
 vi.mock('@aneuhold/core-ts-lib', async () => {

@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { randomUUID } from 'crypto';
 import fs from 'fs-extra';
 import path from 'path';
-import type { MainScriptsConfig } from '../src/services/Config.service.js';
+import type { MainScriptsConfig } from '../src/services/Config.service.types.js';
 
 /**
  * Test utilities for creating temporary test directories with isolated configurations.

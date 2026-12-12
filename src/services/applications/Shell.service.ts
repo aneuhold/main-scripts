@@ -1,5 +1,6 @@
-import { ShellType } from '../../utils/CurrentEnv.js';
-import OSProcessService, { ProcessDetail } from '../OSProcess.service.js';
+import OSProcessService from '../OSProcess.service.js';
+import { ShellType } from '../../utils/CurrentEnv.types.js';
+import { ProcessDetail } from '../OSProcess.service.types.js';
 
 /**
  * A service that provides functionality for inspecting or working with the

@@ -1,12 +1,11 @@
 import { DR } from '@aneuhold/core-ts-lib';
-import OsaScriptBuilder, {
-  OsaScriptTellBlock
-} from '../../utils/OsaScriptBuilder.js';
+import OsaScriptBuilder from '../../utils/OsaScriptBuilder.js';
 import CLIService from '../CLI.service.js';
+import { OsaScriptTellBlock } from '../../utils/OsaScriptBuilder.types.js';
 import {
   MainScriptsConfigPane,
   MainScriptsConfigPaneSplitDirection
-} from '../Config.service.js';
+} from '../Config.service.types.js';
 
 export default class ITermService {
   /**

@@ -2,7 +2,6 @@ import { DR } from '@aneuhold/core-ts-lib';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { MainScriptsConfig } from '../../../../services/Config.service.js';
 import {
   createDockerComposeStack,
   RemoteFile
@@ -13,6 +12,7 @@ import {
   pihole,
   PIHOLE_API_URL
 } from '../pihole/index.js';
+import { MainScriptsConfig } from '../../../../services/Config.service.types.js';
 
 /**
  * Directory holding this deployable's co-located assets (yaml config, the

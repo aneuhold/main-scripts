@@ -55,7 +55,7 @@
     "node-fetch": "^3.3.2"
   },
   "devDependencies": {
-    "@aneuhold/eslint-config": "^3.0.3",
+    "@aneuhold/eslint-config": "^3.1.0",
     "@aneuhold/robot-instructions": "^0.1.4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/fluent-ffmpeg": "^2.1.28",

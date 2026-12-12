@@ -1,11 +1,10 @@
 import { DR, ErrorUtils } from '@aneuhold/core-ts-lib';
 import { checkbox, confirm } from '@inquirer/prompts';
 import fs from 'fs-extra';
-import ClaudeCodeService, {
-  type ClaudeStorageItem
-} from '../services/applications/ClaudeCode.service.js';
+import ClaudeCodeService from '../services/applications/ClaudeCode.service.js';
 import CLIService from '../services/CLI.service.js';
 import GitService from '../services/applications/Git.service.js';
+import type { ClaudeStorageItem } from '../services/applications/ClaudeCode.service.types.js';
 
 /**
  * Different things that can be cleaned.
