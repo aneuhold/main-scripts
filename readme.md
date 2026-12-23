@@ -59,16 +59,23 @@ Every property is optional except where noted under [Configuration Properties](#
       "worktreeConfig": {
         "extraFilesToCopy": [".env", "environments/*"],
         "postCreateCommands": ["pnpm i"],
-        "autoSetup": true
+        "autoSetup": true,
+        "openEditorOnCreate": true
       },
-      "setupConfig": {
-        "installCommand": "pnpm i",
-        "panes": [
-          {},
-          { "split": "right", "command": "pnpm build && pnpm dev" },
-          { "split": "below", "command": "pnpm test:watch" }
-        ]
-      }
+      "setupProfiles": [
+        {
+          "name": "dev",
+          "panes": [
+            {},
+            { "split": "right", "command": "pnpm build && pnpm dev" },
+            { "split": "below", "splitFrom": 1, "command": "pnpm test:watch" }
+          ]
+        },
+        {
+          "name": "minimal",
+          "panes": [{}, { "split": "right" }]
+        }
+      ]
     }
   }
 }
@@ -107,10 +114,12 @@ Each project configuration supports the following properties:
   - `extraFilesToCopy` (optional): Array of file patterns to copy into new worktrees (e.g., `[".env", "environments/*"]`)
   - `postCreateCommands` (optional): Array of commands to run after creating a worktree
   - `autoSetup` (optional): Boolean to automatically run project setup after creating a worktree
-- `setupConfig` (optional): Configuration for the `tb setup` command.
-  - `installCommand` (optional): Command to run first in the current terminal (e.g. `yarn`, `pnpm i`).
-  - `panes` (optional): Array of terminal panes to open after the install command. The first pane opens a new tab, and each later pane splits the pane before it. Every pane is `cd`'d into the working directory, then runs its command if it has one. iTerm2 only.
-    - `split`: `right` or `below`. Where the pane opens relative to the pane before it. Omit it on the first pane.
+  - `openEditorOnCreate` (optional): Boolean for whether to open the editor after creating a worktree. Defaults to `true`. Set it to `false` when a setup pane's `command` opens the editor instead, for example with `code ./client/my.code-workspace`.
+- `setupProfiles` (optional): Array of profiles for the `tb setup` command. The first one is the default, and `-p` selects another by name.
+  - `name` (required): The name to pass to `-p`.
+  - `panes` (optional): Array of terminal panes to open. The first pane opens a new tab, and each later pane splits an earlier pane. Every pane is `cd`'d into the working directory, then runs its command if it has one. iTerm2 only.
+    - `split`: `right` or `below`. Where the pane opens relative to the pane it splits. Required on every pane except the first, where it must be omitted.
+    - `splitFrom` (optional): Number of the earlier pane to split, where the first pane is `1`. Defaults to the pane before this one. The `dev` profile above uses it to get two stacked panes on the left and one full-height pane on the right.
     - `command` (optional): Command to run in the pane.
 
 ## ✅ Commands
@@ -129,7 +138,7 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb worktree` or `tb wt` Manage git worktrees with project-aware configuration.
   - `tb worktree add [branchName]` - Create a new worktree
     - `-s, --setup` - Run `tb setup` after creating the worktree, even when `worktreeConfig.autoSetup` is not set
-    - `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving either one runs setup after creating the worktree.
+    - `-p, --profile <name>`, `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving any of them runs setup after creating the worktree.
   - `tb worktree list` or `tb wt ls` - List all worktrees
   - `tb worktree remove` or `tb wt rm` - Remove a worktree (interactive)
 - `tb config [action]` Shows the current configuration, initializes a new config file, or edits the existing config.
@@ -152,9 +161,10 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb update` Will force update this package.
 - `tb fpull` Will run `git fetch -a` then `git pull` in the current working directory.
 - `tb setup` Will setup the development environment according to the current working directory name. If settings have not been determined yet for the directory name, shell, or terminal, then it will inform you and won't do anything else.
-  - `--pane-splits <splits>` - Comma-separated split per pane (`right` or `below`). The first entry is empty because the first pane opens a new tab. Must be given with `--pane-commands`.
+  - `-p, --profile <name>` - Setup profile to use. Defaults to the first one in `setupProfiles`.
+  - `--pane-splits <splits>` - Comma-separated split per pane (`right` or `below`). Add `:<number>` to split a specific earlier pane, like `splitFrom` (e.g. `below:1`). The first entry is empty because the first pane opens a new tab. Must be given with `--pane-commands`.
   - `--pane-commands <commands...>` - Command per pane, in order. Use `""` for a pane that only `cd`s into the directory.
-  - Together these replace `setupConfig.panes` for that run. For example, `tb setup --pane-splits ",right,below" --pane-commands "" "pnpm build && pnpm dev" "pnpm test:watch"` matches the `panes` example above.
+  - Together, the pane options replace the profile's `panes` for that run. For example, `tb setup --pane-splits ",right,below:1" --pane-commands "" "pnpm build && pnpm dev" "pnpm test:watch"` matches the `panes` of the `dev` profile above.
 - `tb startup` Will run the startup script for the current system with no arguments
 - `tb pkg [packageAction]` Performs actions related to package publishing. Supported actions are: `validateJsr`, `publishJsr`, `validateNpm`, `publishNpm`, `testStringReplacement`. This is typically used inside a package.json file as one of the scripts.
 

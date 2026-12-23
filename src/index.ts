@@ -75,16 +75,26 @@ program
     'Sets up the dev environment based on the name of the current directory'
   )
   .option(
+    '-p, --profile <name>',
+    'Setup profile to use. Defaults to the first one in the project config'
+  )
+  .option(
     '--pane-splits <splits>',
-    'Comma-separated split per pane (right or below). The first entry is empty, e.g. ",right,below"'
+    'Comma-separated split per pane (right or below, optionally with the number of the pane to split). The first entry is empty, e.g. ",right,below:1"'
   )
   .option(
     '--pane-commands <commands...>',
     'Command per pane, in order. Use "" for a pane that only cds into the directory'
   )
-  .action(async (options: { paneSplits?: string; paneCommands?: string[] }) => {
-    await setup(options.paneSplits, options.paneCommands);
-  });
+  .action(
+    async (options: {
+      profile?: string;
+      paneSplits?: string;
+      paneCommands?: string[];
+    }) => {
+      await setup(options.profile, options.paneSplits, options.paneCommands);
+    }
+  );
 
 program
   .command('open')
@@ -285,8 +295,12 @@ worktreeCmd
     'Run project setup after creating the worktree, even if autoSetup is not enabled in config'
   )
   .option(
+    '-p, --profile <name>',
+    'Setup profile to use, passed to setup. Defaults to the first one in the project config'
+  )
+  .option(
     '--pane-splits <splits>',
-    'Comma-separated split per pane (right or below), passed to setup. The first entry is empty, e.g. ",right,below"'
+    'Comma-separated split per pane (right or below, optionally with the number of the pane to split), passed to setup. The first entry is empty, e.g. ",right,below:1"'
   )
   .option(
     '--pane-commands <commands...>',
@@ -295,11 +309,17 @@ worktreeCmd
   .action(
     async (
       branchName: string | undefined,
-      options: { setup?: boolean; paneSplits?: string; paneCommands?: string[] }
+      options: {
+        setup?: boolean;
+        profile?: string;
+        paneSplits?: string;
+        paneCommands?: string[];
+      }
     ) => {
       await addWorktree(
         branchName,
         options.setup ?? false,
+        options.profile,
         options.paneSplits,
         options.paneCommands
       );

@@ -186,12 +186,15 @@ export class ConfigService {
       worktreeConfig: {
         extraFilesToCopy: [],
         postCreateCommands: [],
-        autoSetup: false
+        autoSetup: false,
+        openEditorOnCreate: true
       },
-      setupConfig: {
-        installCommand: '',
-        panes: []
-      }
+      setupProfiles: [
+        {
+          name: 'default',
+          panes: []
+        }
+      ]
     };
   }
 }

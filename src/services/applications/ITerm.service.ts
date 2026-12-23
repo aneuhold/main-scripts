@@ -10,8 +10,8 @@ import {
 export default class ITermService {
   /**
    * Opens a new iTerm tab in the current window and lays it out as the given
-   * panes. The first pane is the new tab, and each later pane splits the
-   * pane before it. Every pane is `cd`'d into `cwd`, then runs its command if
+   * panes. The first pane is the new tab, and each later pane splits an
+   * earlier pane. Every pane is `cd`'d into `cwd`, then runs its command if
    * it has one.
    *
    * @param panes The panes to open, in order.
@@ -35,7 +35,7 @@ export default class ITermService {
       return [
         index === 0
           ? `set ${session} to T's current session`
-          : `tell S${index} to set ${session} to (split ${splitDirection} with default profile)`,
+          : `tell S${pane.splitFrom ?? index} to set ${session} to (split ${splitDirection} with default profile)`,
         `write ${session} text "${ITermService.#escapeAppleScriptString(shellCommand)}"`
       ];
     });

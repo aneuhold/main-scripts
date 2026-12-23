@@ -61,26 +61,31 @@ export type MainScriptsConfigProject = {
      * If true, it runs after copying extra files, and running post-create commands.
      */
     autoSetup?: boolean;
+    /**
+     * Indicates if the editor should be opened after creating a new worktree. Defaults to true.
+     */
+    openEditorOnCreate?: boolean;
   };
   /**
-   * Configuration for the `tb setup` command, for projects that don't have a
-   * built-in setup function.
+   * Profiles for the `tb setup` command. The first one is the default.
    */
-  setupConfig?: {
-    /**
-     * Optional command to run first, in the current terminal, before any new
-     * tabs are opened. Typically an install command like `yarn` or `pnpm i`.
-     */
-    installCommand?: string;
-    /**
-     * Terminal panes to open after the install command. The first pane opens
-     * a new tab, and each later pane splits the pane before it. Every pane is
-     * `cd`'d into the working directory, then runs its command if it has one.
-     *
-     * Only supported in iTerm2.
-     */
-    panes?: MainScriptsConfigPane[];
-  };
+  setupProfiles?: MainScriptsConfigSetupProfile[];
+};
+
+/**
+ * A named way to set up a project's development environment.
+ */
+export type MainScriptsConfigSetupProfile = {
+  /** The name used to select this profile. */
+  name: string;
+  /**
+   * Terminal panes to open. The first pane opens a new tab, and each later
+   * pane splits an earlier pane. Every pane is `cd`'d into the working
+   * directory, then runs its command if it has one.
+   *
+   * Only supported in iTerm2.
+   */
+  panes?: MainScriptsConfigPane[];
 };
 
 /**
@@ -90,16 +95,21 @@ export type MainScriptsConfigProject = {
  */
 export type MainScriptsConfigPane = {
   /**
-   * Where this pane opens relative to the pane before it. Omitted for the
+   * Where this pane opens relative to the pane it splits. Omitted for the
    * first pane, which opens a new tab.
    */
   split?: MainScriptsConfigPaneSplitDirection;
+  /**
+   * Number of the earlier pane that this pane splits, where the first pane is
+   * 1. Defaults to the pane before this one.
+   */
+  splitFrom?: number;
   /** Command to run in the pane after `cd`'ing into the working directory. */
   command?: string;
 };
 
 /**
- * The direction a pane splits from the pane before it.
+ * Where a pane opens relative to the pane it splits.
  */
 export enum MainScriptsConfigPaneSplitDirection {
   Right = 'right',
