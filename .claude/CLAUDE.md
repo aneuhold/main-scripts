@@ -18,11 +18,9 @@
 
 ## This repo
 
-### Configuration-driven projects
+### Secrets
 
-- `src/services/Config.service.types.ts` defines `MainScriptsConfigProject` with properties like `folderName`, `solutionFilePath`, `packageJsonPaths`, `nodemonArgs`, `setupConfig`. Projects are loaded entirely from the user's config file (see readme).
-- `src/services/ProjectConfig.service.ts` resolves projects from user config. `src/commands/setup.ts` runs setup from the current project's `setupConfig` block, or from the `--pane-splits` / `--pane-commands` options.
-- Commands like `tb setup`, `tb dev`, `tb open` use `CurrentEnv.folderName()` to look up project config.
+Don't read the user's `tb-main-scripts.json`. It contains secrets.
 
 ### Key patterns
 

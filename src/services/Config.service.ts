@@ -188,10 +188,12 @@ export class ConfigService {
         postCreateCommands: [],
         autoSetup: false
       },
-      setupConfig: {
-        installCommand: '',
-        panes: []
-      }
+      setupProfiles: [
+        {
+          name: 'default',
+          panes: []
+        }
+      ]
     };
   }
 }
