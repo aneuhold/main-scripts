@@ -154,12 +154,19 @@ export default class VSCodeService {
   }
 
   /**
-   * Closes the editor window associated with the given workspace folder path.
-   * As of 3/3/2025, this only works with MacOSX.
+   * Closes the editor windows associated with the given workspace folder path.
+   * Only macOS is supported.
+   *
+   * A window matches when its title contains the folder name, or when one of the
+   * space-separated words in its title is exactly the branch name.
    *
    * @param workspacePath The absolute path to the workspace folder
+   * @param branchName The branch to look for in window titles. Only the folder name is used when omitted.
    */
-  public static async closeEditorWindow(workspacePath: string): Promise<void> {
+  public static async closeEditorWindows(
+    workspacePath: string,
+    branchName?: string
+  ): Promise<void> {
     if (CurrentEnv.os !== OperatingSystemType.MacOSX) {
       DR.logger.verbose.info(
         'Closing editor windows is only supported on macOS'
@@ -171,29 +178,40 @@ export default class VSCodeService {
     const processName = this.#EDITOR_DIR_NAMES[editorType];
     const folderName = path.basename(workspacePath);
 
+    const titleConditions = [`windowTitle contains "${folderName}"`];
+    if (branchName) {
+      titleConditions.push(
+        `(text items of windowTitle) contains "${branchName}"`
+      );
+    }
+
     const osaScriptBuilder = new OsaScriptBuilder();
+    osaScriptBuilder.addCommand(
+      'set AppleScript\'s text item delimiters to " "'
+    );
     osaScriptBuilder.addTellBlock({
       tellCommand: 'application "System Events"',
       sections: [
         {
           tellCommand: `process "${processName}"`,
           sections: [
-            `repeat with w in (every window whose name contains "${folderName}")`,
-            'click button 1 of w',
+            'repeat with w in (every window)',
+            'set windowTitle to name of w',
+            `if ${titleConditions.join(' or ')} then click button 1 of w`,
             'end repeat'
           ]
         }
       ]
     });
 
-    try {
-      await CLIService.execCmd(osaScriptBuilder.getFullCommand());
-      DR.logger.verbose.info(`Closed ${processName} window for: ${folderName}`);
-    } catch {
-      DR.logger.verbose.info(
-        `Could not close ${processName} window (editor may not be running)`
-      );
-    }
+    const { didComplete } = await CLIService.execCmd(
+      osaScriptBuilder.getFullCommand()
+    );
+    DR.logger.verbose.info(
+      didComplete
+        ? `Closed any ${processName} windows for: ${folderName}`
+        : `Could not close ${processName} windows (editor may not be running)`
+    );
   }
 
   /**
@@ -413,36 +431,33 @@ export default class VSCodeService {
   }
 
   /**
-   * Deletes the workspace storage for a given workspace path.
+   * Deletes the workspace storage for the given directory, and for every folder
+   * and `.code-workspace` file inside it. The directory itself doesn't need to
+   * exist.
    *
    * WARNING: This permanently deletes all workspace-specific VS Code state.
    * Use with caution.
    *
-   * @param workspacePath The absolute path to the workspace folder
-   * @returns true if deleted, false if not found or error
+   * @param directoryPath The absolute path to the directory
+   * @returns The paths of the workspaces whose storage was deleted
    */
-  public static async deleteWorkspaceByPath(
-    workspacePath: string
-  ): Promise<boolean> {
-    try {
-      const storage = await this.findWorkspaceStorage(workspacePath);
-      if (!storage) {
-        DR.logger.verbose.info('No workspace storage found to delete.');
-        return false;
+  public static async deleteWorkspacesInDirectory(
+    directoryPath: string
+  ): Promise<string[]> {
+    const normalizedPath = this.#normalizeWorkspacePath(directoryPath);
+    const deletedPaths: string[] = [];
+
+    for (const { storageHash, workspacePath } of await this.listWorkspaces()) {
+      const isInDirectory =
+        workspacePath === normalizedPath ||
+        workspacePath.startsWith(`${normalizedPath}${path.sep}`);
+
+      if (isInDirectory && (await this.deleteWorkspaceByHash(storageHash))) {
+        deletedPaths.push(workspacePath);
       }
-
-      await fs.remove(storage.storagePath);
-
-      DR.logger.verbose.info(
-        `Deleted workspace storage: ${storage.storageHash}`
-      );
-      return true;
-    } catch (error) {
-      DR.logger.error(
-        `Error deleting workspace storage: ${ErrorUtils.getErrorString(error)}`
-      );
-      return false;
     }
+
+    return deletedPaths;
   }
 
   /**
@@ -475,7 +490,8 @@ export default class VSCodeService {
   }
 
   /**
-   * Lists all VS Code workspace storage directories with their folder paths.
+   * Lists all VS Code workspace storage directories with the path of the folder
+   * or `.code-workspace` file each one belongs to.
    *
    * @returns Array of objects containing storageHash and workspacePath for each workspace
    */
@@ -617,13 +633,6 @@ export default class VSCodeService {
   }
 
   /**
-   * Builds workspace storage metadata information from a storage directory.
-   *
-   * @param baseDir The workspace storage base directory
-   * @param storageHash The storage directory hash name
-   * @returns WorkspaceStorageInfo if metadata exists, undefined otherwise
-   */
-  /**
    * Type guard for the subset of VS Code's `workspace.json` metadata that is
    * read here.
    *
@@ -632,10 +641,17 @@ export default class VSCodeService {
   static #isWorkspaceMetadata(
     this: void,
     value: unknown
-  ): value is { folder?: string } {
+  ): value is { folder?: string; workspace?: string } {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
+  /**
+   * Builds workspace storage metadata information from a storage directory.
+   *
+   * @param baseDir The workspace storage base directory
+   * @param storageHash The storage directory hash name
+   * @returns WorkspaceStorageInfo if metadata exists, undefined otherwise
+   */
   static async #buildWorkspaceInfoFromMetadata(
     baseDir: string,
     storageHash: string
@@ -649,12 +665,14 @@ export default class VSCodeService {
         VSCodeService.#isWorkspaceMetadata
       );
 
-      if (!workspaceData.folder) {
+      // `folder` is set for a folder window, `workspace` for a `.code-workspace` window
+      const workspaceUri = workspaceData.folder ?? workspaceData.workspace;
+      if (!workspaceUri) {
         return undefined;
       }
 
       const workspacePath = this.#normalizeWorkspacePath(
-        this.#uriToPath(workspaceData.folder)
+        this.#uriToPath(workspaceUri)
       );
 
       return {
@@ -839,7 +857,7 @@ export default class VSCodeService {
    * @returns The file system path
    */
   static #uriToPath(uri: string): string {
-    return uri.replace('file://', '');
+    return decodeURIComponent(uri.replace('file://', ''));
   }
 
   /**

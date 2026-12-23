@@ -444,41 +444,61 @@ describe('VSCodeService', () => {
     });
   });
 
-  describe('deleteWorkspaceStorage', () => {
-    it('should delete existing workspace storage', async () => {
-      const testInstanceDir = TestUtils.getTestInstanceDir();
+  describe('deleteWorkspacesInDirectory', () => {
+    const worktreePath = '/repos/repo-wt-foo';
 
-      // Create workspace storage
-      const storageHash = 'to-delete';
+    /**
+     * Creates a workspace storage directory with the given metadata.
+     *
+     * @param storageHash The storage directory name
+     * @param metadata The contents of `workspace.json`
+     */
+    const createStorage = async (
+      storageHash: string,
+      metadata: { folder: string } | { workspace: string }
+    ) => {
       const storagePath = path.join(mockStorageBaseDir, storageHash);
       await ensureDir(storagePath);
-      await writeJson(path.join(storagePath, 'workspace.json'), {
-        folder: `file://${testInstanceDir}`
-      });
-      await writeFile(path.join(storagePath, 'state.vscdb'), 'data');
+      await writeJson(path.join(storagePath, 'workspace.json'), metadata);
+      return storagePath;
+    };
 
-      // Verify it exists
-      expect(await VSCodeService.hasWorkspaceStorage(testInstanceDir)).toBe(
-        true
-      );
+    it('should delete storage for the directory and the folders and workspace files inside it', async () => {
+      const storagePaths = [
+        await createStorage('delete-root', {
+          folder: `file://${worktreePath}`
+        }),
+        await createStorage('delete-subfolder', {
+          folder: `file://${worktreePath}/my%20client`
+        }),
+        await createStorage('delete-workspace-file', {
+          workspace: `file://${worktreePath}/client/my.code-workspace`
+        })
+      ];
 
-      // Delete it
-      const deleted =
-        await VSCodeService.deleteWorkspaceByPath(testInstanceDir);
+      const deletedPaths =
+        await VSCodeService.deleteWorkspacesInDirectory(worktreePath);
 
-      expect(deleted).toBe(true);
-      expect(await VSCodeService.hasWorkspaceStorage(testInstanceDir)).toBe(
-        false
-      );
+      expect(deletedPaths.sort()).toEqual([
+        worktreePath,
+        `${worktreePath}/client/my.code-workspace`,
+        `${worktreePath}/my client`
+      ]);
+      for (const storagePath of storagePaths) {
+        expect(await pathExists(storagePath)).toBe(false);
+      }
     });
 
-    it('should return false when workspace storage does not exist', async () => {
-      const nonExistentPath = '/nonexistent/workspace';
+    it('should keep storage for a sibling whose name starts with the directory name', async () => {
+      const siblingStoragePath = await createStorage('delete-sibling', {
+        folder: `file://${worktreePath}-2`
+      });
 
-      const deleted =
-        await VSCodeService.deleteWorkspaceByPath(nonExistentPath);
+      const deletedPaths =
+        await VSCodeService.deleteWorkspacesInDirectory(worktreePath);
 
-      expect(deleted).toBe(false);
+      expect(deletedPaths).toEqual([]);
+      expect(await pathExists(siblingStoragePath)).toBe(true);
     });
   });
 });

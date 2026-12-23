@@ -140,7 +140,7 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
     - `-s, --setup` - Run `tb setup` after creating the worktree, even when `worktreeConfig.autoSetup` is not set
     - `-p, --profile <name>`, `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving any of them runs setup after creating the worktree.
   - `tb worktree list` or `tb wt ls` - List all worktrees
-  - `tb worktree remove` or `tb wt rm` - Remove a worktree (interactive)
+  - `tb worktree remove` or `tb wt rm` - Remove a worktree (interactive). On macOS, this also closes editor windows whose title contains the worktree's folder name, or has the branch name as a separate word (except `main` and `master`). Titles only include the branch if `window.title` in VS Code has `${activeRepositoryBranchName}`. Also deletes the VS Code workspace storage for the worktree, and for any folder or `.code-workspace` file inside it.
 - `tb config [action]` Shows the current configuration, initializes a new config file, or edits the existing config.
   - `tb config` or `tb config show` - Display current configuration
   - `tb config init` - Create a new config file with defaults
