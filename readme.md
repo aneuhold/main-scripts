@@ -59,7 +59,8 @@ Every property is optional except where noted under [Configuration Properties](#
       "worktreeConfig": {
         "extraFilesToCopy": [".env", "environments/*"],
         "postCreateCommands": ["pnpm i"],
-        "autoSetup": true
+        "autoSetup": true,
+        "openEditorOnCreate": true
       },
       "setupProfiles": [
         {
@@ -113,6 +114,7 @@ Each project configuration supports the following properties:
   - `extraFilesToCopy` (optional): Array of file patterns to copy into new worktrees (e.g., `[".env", "environments/*"]`)
   - `postCreateCommands` (optional): Array of commands to run after creating a worktree
   - `autoSetup` (optional): Boolean to automatically run project setup after creating a worktree
+  - `openEditorOnCreate` (optional): Boolean for whether to open the editor after creating a worktree. Defaults to `true`. Set it to `false` when a setup pane's `command` opens the editor instead, for example with `code ./client/my.code-workspace`.
 - `setupProfiles` (optional): Array of profiles for the `tb setup` command. The first one is the default, and `-p` selects another by name.
   - `name` (required): The name to pass to `-p`.
   - `panes` (optional): Array of terminal panes to open. The first pane opens a new tab, and each later pane splits an earlier pane. Every pane is `cd`'d into the working directory, then runs its command if it has one. iTerm2 only.

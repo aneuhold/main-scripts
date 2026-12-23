@@ -137,7 +137,9 @@ export async function addWorktree(
     }
 
     // Open the project in the appropriate editor
-    await open();
+    if (project?.worktreeConfig?.openEditorOnCreate ?? true) {
+      await open();
+    }
 
     DR.logger.success(`Worktree created successfully at: ${targetPath}
 cd ${targetPath}`);

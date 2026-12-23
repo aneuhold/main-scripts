@@ -186,7 +186,8 @@ export class ConfigService {
       worktreeConfig: {
         extraFilesToCopy: [],
         postCreateCommands: [],
-        autoSetup: false
+        autoSetup: false,
+        openEditorOnCreate: true
       },
       setupProfiles: [
         {

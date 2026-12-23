@@ -61,6 +61,10 @@ export type MainScriptsConfigProject = {
      * If true, it runs after copying extra files, and running post-create commands.
      */
     autoSetup?: boolean;
+    /**
+     * Indicates if the editor should be opened after creating a new worktree. Defaults to true.
+     */
+    openEditorOnCreate?: boolean;
   };
   /**
    * Profiles for the `tb setup` command. The first one is the default.
