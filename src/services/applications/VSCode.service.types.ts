@@ -6,7 +6,7 @@ export type WorkspaceStorageInfo = {
   storageHash: string;
   /** The absolute path to the workspace storage directory */
   storagePath: string;
-  /** The workspace folder path */
+  /** The path of the workspace folder or `.code-workspace` file */
   workspacePath: string;
 };
 

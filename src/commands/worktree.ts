@@ -289,28 +289,36 @@ export async function removeWorktree(force = false): Promise<void> {
     // Create choices for the prompt
     const choices = removableWorktrees.map((wt) => ({
       name: `${wt.branch || '(detached)'} - ${wt.path}`,
-      value: wt.path
+      value: wt
     }));
 
     // Show interactive prompt
-    const targetPath = await select({
+    const { path: targetPath, branch } = await select({
       message: 'Select a worktree to remove:',
       choices
     });
 
     DR.logger.info(`Removing worktree at: ${targetPath}`);
 
-    // Close the editor window for this worktree
-    await VSCodeService.closeEditorWindow(targetPath);
+    // Windows of unrelated repos can also show main or master in their title, so
+    // those branches aren't used to find windows
+    const isDefaultBranch = branch === 'main' || branch === 'master';
+    await VSCodeService.closeEditorWindows(
+      targetPath,
+      isDefaultBranch ? undefined : branch
+    );
 
     // Remove worktree (git will handle dirty check unless --force is used)
     await GitService.removeWorktree(targetPath, force);
 
-    // Also remove the VS Code workspace storage for this worktree
+    // Also remove the VS Code workspace storage for everything in this worktree
     try {
-      const wasDeleted = await VSCodeService.deleteWorkspaceByPath(targetPath);
-      if (wasDeleted) {
-        DR.logger.verbose.info('Removed VS Code workspace storage');
+      const deletedPaths =
+        await VSCodeService.deleteWorkspacesInDirectory(targetPath);
+      for (const deletedPath of deletedPaths) {
+        DR.logger.verbose.info(
+          `Removed VS Code workspace storage for: ${deletedPath}`
+        );
       }
     } catch (storageError) {
       DR.logger.verbose.warn(
