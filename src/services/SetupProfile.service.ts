@@ -32,9 +32,8 @@ export class SetupProfileService {
         ? profiles.at(0)
         : profiles.find(({ name }) => name === profileName);
     if (profileName !== undefined && !profile) {
-      const names = profiles.map(({ name }) => name).join(', ') || 'none';
       DR.logger.error(
-        `There is no setup profile named "${profileName}". Available profiles: ${names}.`
+        SetupProfileService.describeProfiles(project, profileName)
       );
       return undefined;
     }
@@ -54,6 +53,54 @@ export class SetupProfileService {
       return undefined;
     }
     return panes;
+  }
+
+  /**
+   * Describes every setup profile of a project as text, with the position and
+   * command of each pane. Starts by saying that no profile was provided, or that
+   * the provided one doesn't exist.
+   *
+   * @param project The project to get the profiles from, if there is one.
+   * @param unknownName The provided profile name that doesn't exist, if there is one.
+   */
+  static describeProfiles(
+    project?: MainScriptsConfigProject,
+    unknownName?: string
+  ): string {
+    const reason =
+      unknownName === undefined
+        ? 'No profile provided.'
+        : `There is no setup profile named "${unknownName}".`;
+    const profiles = project?.setupProfiles ?? [];
+    if (profiles.length === 0) {
+      return `${reason} There are no setup profiles. Add one to setupProfiles in the project config.`;
+    }
+
+    const descriptions = profiles
+      .map(({ name, panes = [] }, index) => {
+        const title = index === 0 ? `${name} (default)` : name;
+        const paneLines = panes.map(SetupProfileService.#describePane);
+        return [title, ...(paneLines.length ? paneLines : ['  no panes'])].join(
+          '\n'
+        );
+      })
+      .join('\n\n');
+    return `${reason} Available profiles are:\n\n${descriptions}`;
+  }
+
+  /**
+   * Describes a pane as a numbered line with its position and command.
+   *
+   * @param pane The pane to describe.
+   * @param index The index of the pane in its profile.
+   */
+  static #describePane(pane: MainScriptsConfigPane, index: number): string {
+    const { split = '(missing split)', splitFrom = index, command } = pane;
+    const position =
+      index === 0
+        ? 'new tab'
+        : `${split === MainScriptsConfigPaneSplitDirection.Right ? 'right of' : split} ${splitFrom}`;
+    return `  ${index + 1}. ${position}${command ? `: ${command}` : ''}`;
   }
 
   /**

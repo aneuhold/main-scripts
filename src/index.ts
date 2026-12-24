@@ -75,8 +75,8 @@ program
     'Sets up the dev environment based on the name of the current directory'
   )
   .option(
-    '-p, --profile <name>',
-    'Setup profile to use. Defaults to the first one in the project config'
+    '-p, --profile [name]',
+    'Setup profile to use. Defaults to the first one in the project config. Without a name, lists the available profiles'
   )
   .option(
     '--pane-splits <splits>',
@@ -88,7 +88,7 @@ program
   )
   .action(
     async (options: {
-      profile?: string;
+      profile?: string | true;
       paneSplits?: string;
       paneCommands?: string[];
     }) => {
@@ -295,8 +295,8 @@ worktreeCmd
     'Run project setup after creating the worktree, even if autoSetup is not enabled in config'
   )
   .option(
-    '-p, --profile <name>',
-    'Setup profile to use, passed to setup. Defaults to the first one in the project config'
+    '-p, --profile [name]',
+    'Setup profile to use, passed to setup. Defaults to the first one in the project config. Without a name, lists the available profiles and does not create a worktree'
   )
   .option(
     '--pane-splits <splits>',
@@ -311,7 +311,7 @@ worktreeCmd
       branchName: string | undefined,
       options: {
         setup?: boolean;
-        profile?: string;
+        profile?: string | true;
         paneSplits?: string;
         paneCommands?: string[];
       }
