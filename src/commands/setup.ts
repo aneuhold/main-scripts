@@ -12,12 +12,12 @@ import { TerminalType } from '../utils/CurrentEnv.types.js';
  * panes they describe replace the profile's panes, and no project config is
  * needed.
  *
- * @param profileName Name of the setup profile to use. Defaults to the project's first one.
+ * @param profileName Name of the setup profile to use, or `true` to only list the available profiles. Defaults to the project's first one.
  * @param paneSplits Comma-separated split per pane, starting with an empty entry for the first pane (e.g. `",right,below:1"`).
  * @param paneCommands One command per pane.
  */
 export default async function setup(
-  profileName?: string,
+  profileName?: string | true,
   paneSplits?: string,
   paneCommands?: string[]
 ): Promise<void> {
@@ -25,6 +25,11 @@ export default async function setup(
   DR.logger.verbose.info(
     `Project found for setup was ${JSON.stringify(project)}`
   );
+
+  if (profileName === true) {
+    DR.logger.info(SetupProfileService.describeProfiles(project));
+    return;
+  }
 
   const panes = SetupProfileService.getPanes(
     project,

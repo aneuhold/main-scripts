@@ -22,19 +22,24 @@ import setup from './setup.js';
  *
  * @param branchName Optional branch name. If not provided, creates worktree on main or temp branch
  * @param forceSetup Whether to run project setup regardless of `worktreeConfig.autoSetup`
- * @param profileName Name of the setup profile, passed to project setup. Giving it also runs setup.
+ * @param profileName Name of the setup profile, passed to project setup. Giving it also runs setup. `true` only lists the available profiles, without creating a worktree.
  * @param paneSplits Comma-separated split per pane, passed to project setup. Giving it also runs setup.
  * @param paneCommands One command per pane, passed to project setup. Giving it also runs setup.
  */
 export async function addWorktree(
   branchName?: string,
   forceSetup = false,
-  profileName?: string,
+  profileName?: string | true,
   paneSplits?: string,
   paneCommands?: string[]
 ): Promise<void> {
   try {
     const project = await ProjectConfigService.getCurrentProject();
+
+    if (profileName === true) {
+      DR.logger.info(SetupProfileService.describeProfiles(project));
+      return;
+    }
 
     // Validate setup options before creating anything
     const hasSetupOptions =

@@ -138,7 +138,7 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb worktree` or `tb wt` Manage git worktrees with project-aware configuration.
   - `tb worktree add [branchName]` - Create a new worktree
     - `-s, --setup` - Run `tb setup` after creating the worktree, even when `worktreeConfig.autoSetup` is not set
-    - `-p, --profile <name>`, `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving any of them runs setup after creating the worktree.
+    - `-p, --profile [name]`, `--pane-splits <splits>` and `--pane-commands <commands...>` - Same as on `tb setup`. Giving any of them runs setup after creating the worktree, except `-p` without a name, which only lists the profiles and doesn't create a worktree.
   - `tb worktree list` or `tb wt ls` - List all worktrees
   - `tb worktree remove` or `tb wt rm` - Remove a worktree (interactive). On macOS, this also closes editor windows whose title contains the worktree's folder name, or has the branch name as a separate word (except `main` and `master`). Titles only include the branch if `window.title` in VS Code has `${activeRepositoryBranchName}`. Also deletes the VS Code workspace storage for the worktree, and for any folder or `.code-workspace` file inside it.
 - `tb config [action]` Shows the current configuration, initializes a new config file, or edits the existing config.
@@ -161,7 +161,7 @@ Each command starts with `tb`. That stands for Tiny Box but that isn't really im
 - `tb update` Will force update this package.
 - `tb fpull` Will run `git fetch -a` then `git pull` in the current working directory.
 - `tb setup` Will setup the development environment according to the current working directory name. If settings have not been determined yet for the directory name, shell, or terminal, then it will inform you and won't do anything else.
-  - `-p, --profile <name>` - Setup profile to use. Defaults to the first one in `setupProfiles`.
+  - `-p, --profile [name]` - Setup profile to use. Defaults to the first one in `setupProfiles`. Without a name, lists the available profiles with the position and command of each pane, and doesn't set anything up.
   - `--pane-splits <splits>` - Comma-separated split per pane (`right` or `below`). Add `:<number>` to split a specific earlier pane, like `splitFrom` (e.g. `below:1`). The first entry is empty because the first pane opens a new tab. Must be given with `--pane-commands`.
   - `--pane-commands <commands...>` - Command per pane, in order. Use `""` for a pane that only `cd`s into the directory.
   - Together, the pane options replace the profile's `panes` for that run. For example, `tb setup --pane-splits ",right,below:1" --pane-commands "" "pnpm build && pnpm dev" "pnpm test:watch"` matches the `panes` of the `dev` profile above.
